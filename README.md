@@ -3,8 +3,8 @@
 When labels are scarce, or a laundering pattern has never been seen before, do graph and
 autoencoder signals add anything to a strong gradient-boosting baseline?
 
-**Status: work in progress.** The code and tests are complete for the IBM data; the
-experiments are still running, so no results are reported yet.
+**Status: work in progress.** The pipelines for both data sets are in place; the experiments
+are still running, so no final results are reported yet.
 
 ## Data
 [IBM Transactions for Anti Money Laundering](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml),
@@ -23,6 +23,14 @@ laundering, against about 0.1% before, so keeping them would inflate every score
 
 Every feature of a transaction uses strictly earlier transactions only.
 
+### Second data set: real payments
+[IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection) (Vesta):
+590,540 real card payments over 183 days, 3.5% fraud. It has no account id, so accounts are
+approximated by card, billing address and the card's first day. The competition rules must be
+accepted on Kaggle before downloading. Days 1-30 are history only, 31-120 train, 121-150
+validation, 151-183 test. The two data sets describe different crimes, so only the ranking
+of models is compared, not the scores.
+
 ## Run
 ```bash
 pip install -r requirements.txt
@@ -31,6 +39,7 @@ kaggle datasets download ealtman2019/ibm-transactions-for-anti-money-laundering-
 python -m pytest -q
 python -m scripts.prepare
 python -m scripts.run main
+python -m scripts.run_ieee          # needs data/ieee/train_transaction.csv and train_identity.csv
 python -m scripts.report
 ```
 Unzip the downloads if Kaggle delivers them as `.zip`. A CPU with 16 GB of memory is enough.
