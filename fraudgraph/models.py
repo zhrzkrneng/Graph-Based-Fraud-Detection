@@ -74,7 +74,7 @@ class Edges:
         return torch.from_numpy(np.flatnonzero(m if mask is None else m & mask))
 
 
-def fit_sage(E, snaps, y, tr, va, score_days, seed, epochs=40, lr=5e-3, hidden=32,
+def fit_sage(E, snaps, y, tr, va, score_days, seed, epochs=100, lr=1e-2, hidden=64,
              neg_keep=0.1, log=None):
     """Supervised transaction classifier on [payer embedding, payee embedding, features]."""
     torch.manual_seed(seed)
