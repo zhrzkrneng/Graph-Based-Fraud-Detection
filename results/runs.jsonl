@@ -1,0 +1,7 @@
+{"exp": "main", "setting": "100%", "seed": 0, "model": "ae", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.002755815508100912, "recall@1000": 0.011506276150627616, "roc_auc": 0.6620207631502198, "seconds": 50.1}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "gae", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.011605664357162, "recall@1000": 0.06903765690376569, "roc_auc": 0.6448430524917417, "seconds": 0.9}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "xgb_tx", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.07453446090581753, "recall@1000": 0.14853556485355648, "roc_auc": 0.9257079431182327, "seconds": 13.7}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "xgb_history", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.2800129787462218, "recall@1000": 0.35355648535564854, "roc_auc": 0.9807620356340455, "seconds": 43.0}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "xgb_graph", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.4474223167913789, "recall@1000": 0.4707112970711297, "roc_auc": 0.9838393829369457, "seconds": 50.7}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "xgb_errors", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.43831715173194236, "recall@1000": 0.47594142259414224, "roc_auc": 0.9720334477424, "seconds": 62.7}
+{"exp": "main", "setting": "100%", "seed": 0, "model": "fusion", "n_pos_train": 2208, "n_pos_test": 956, "pr_auc": 0.45133889463997146, "recall@1000": 0.47280334728033474, "roc_auc": 0.9832584776300799, "seconds": 94.4}
