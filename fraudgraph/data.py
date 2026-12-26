@@ -36,7 +36,7 @@ def read_patterns(path):
                       "amt_paid": float, "y": int})
 
 
-def load(data_dir):
+def load(data_dir, last_day=LAST_DAY):
     data_dir = Path(data_dir)
     with open(data_dir / "HI-Small_Trans.csv") as f:
         next(f)
@@ -47,7 +47,7 @@ def load(data_dir):
     ts = pd.to_datetime(df["ts"], format="%Y/%m/%d %H:%M")
     df["minute"] = ((ts - pd.Timestamp("2022-09-01")).dt.total_seconds() // 60).astype("int64")
     df["day"] = df["minute"] // 1440 + 1
-    df = df[df["day"] <= LAST_DAY].sort_values("minute", kind="stable").reset_index(drop=True)
+    df = df[df["day"] <= last_day].sort_values("minute", kind="stable").reset_index(drop=True)
 
     n = len(df)
     src = df["from_bank"].astype(str) + "_" + df["from_acc"]
