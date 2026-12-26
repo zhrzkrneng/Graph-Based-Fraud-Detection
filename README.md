@@ -10,8 +10,11 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
 - **Autoencoder signals: no reliable gain,** even with 1% of the labels. The one hint of a benefit
   is on unseen laundering patterns (0.281 to 0.304), from only three seeds.
 - **GraphSAGE did not beat hand-made graph features** in gradient boosting (0.284 against 0.451).
+- **Benchmark:** with stronger past-only features the same boosting model reaches a test F1 of
+  0.763 ± 0.006 on the split of the AML paper, which reports 0.632. Part of this comes from a
+  probable simulator shortcut; without it the score is 0.718 ± 0.009.
 
-All scores are PR-AUC, mean ± standard deviation over seeds. They come from
+Scores are PR-AUC unless F1 is named, mean ± standard deviation over seeds. They come from
 [`results/tables.md`](results/tables.md), which is generated from the raw runs in `results/*.jsonl`.
 
 ## Results
@@ -58,6 +61,44 @@ ahead in all three seeds. The label-free models alone are close to useless (at m
 This is one more example of how evaluation leakage can create an apparent advantage for a more
 complex model, as described by [Kapoor and Narayanan (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/).
 
+### 4. Benchmark against published results (IBM AML HI-Small)
+This follows the protocol of [Altman et al. (2023)](https://arxiv.org/abs/2306.16424): the first 60%
+of transactions for training, the next 20% for validation, the last 20% for testing, and the F1 of
+the laundering class. Our rows are means over five seeds.
+
+| Model | Test F1 |
+|---|---|
+| GIN (Altman et al.) | 0.287 ± 0.011 |
+| Our graph features from section 1 | 0.559 ± 0.009 |
+| PNA (Altman et al.) | 0.568 ± 0.024 |
+| XGBoost + graph feature preprocessor (Altman et al.) | 0.632 ± 0.002 |
+| Multi-PNA+EU ([Egressy et al., 2024](https://arxiv.org/abs/2306.11586)) | 0.682 ± 0.027 |
+| **Ours, two-stage, without currency habits** | **0.718 ± 0.009** |
+| **Ours, two-stage** | **0.763 ± 0.006** |
+| ExSTraQt ([Tariq and Hassani, 2026](https://arxiv.org/abs/2604.02899)) | 0.789 ± 0.002 |
+
+The published scores are copied from the papers, not rerun. FraudGT is left out because it uses
+different split ratios (0.764 ± 0.015, as quoted by Tariq and Hassani).
+
+**What changed.** The classifier is still XGBoost. The features now cover the last 6 hours, 1 day
+and 2 days of both accounts, their ACH transfers separately, repeated amounts, and fan,
+scatter-gather, bipartite and cycle counts. A second stage adds the risk score that a first model
+gave to the accounts' earlier transactions. Everything uses strictly earlier transactions.
+
+**A probable shortcut in the simulator.** One rule without any learning, "an ACH payment by an
+account that has paid before, but never in this currency", has a test precision of 0.900 and an F1
+of 0.491, above the published GIN. Real customers are unlikely to be this regular. Without any
+feature about an account's earlier currencies the model still reaches 0.718. High scores on this
+data should be read with this in mind, and other methods may use the same signal.
+
+**The last days are easy.** The test part includes 1,108 transactions after 10 September, 59% of
+them laundering. Without them the F1 is 0.644 ± 0.009 (0.580 ± 0.010 without currency habits).
+These two values are not comparable with the published ones.
+
+**How the test part was used.** Features and settings were chosen on the validation part and
+committed before the new model was scored on the test part. Earlier models had been scored on it
+before. The currency ablation was designed after the test scores were known.
+
 ## Method
 | Part | What it does |
 |---|---|
@@ -67,6 +108,7 @@ complex model, as described by [Kapoor and Narayanan (2023)](https://pmc.ncbi.nl
 | Autoencoder | Reconstruction error of the features, trained without labels |
 | Graph autoencoder | Reconstruction error of edges and their features, inspired by DOMINANT (Ding et al., *Deep Anomaly Detection on Attributed Networks*, SDM 2019) |
 | Fusion | XGBoost on graph features, anomaly errors and graph embeddings |
+| Two-stage model | XGBoost on windowed and flow-pattern features plus first-stage risk (section 4 only) |
 
 Settings were chosen on validation days only. In the scarce-label runs, validation labels are
 equally scarce.
@@ -104,6 +146,10 @@ scores. Neither data set is redistributed here.
 - The first IEEE-CIS runs merged all rows with a missing address or card age into one account.
   This was found through an outlying seed, fixed, tested, and all IEEE-CIS experiments were run
   again. The test period had therefore been scored once before; no setting was changed.
+- The stronger features of section 4 were not run on IEEE-CIS, with scarce labels or on unseen
+  patterns, so sections 1 to 3 describe the first feature set only.
+- On validation days, the two-stage prototype missed almost all laundering that belongs to none of
+  the eight patterns, which is about a third of the cases.
 - The account-overlap and per-day analyses were made after seeing the main results.
 
 ## Run
@@ -121,8 +167,11 @@ python -m scripts.run unseen --seeds 0 1 2
 python -m scripts.run_ieee
 python -m scripts.check_split       # account overlap on IEEE-CIS
 python -m scripts.check_sage        # GraphSAGE day by day
+python -m scripts.benchmark --test  # section 4
+python -m scripts.benchmark --test --no-currency
+python -m scripts.currency_rule
 python -m scripts.report            # tables and figures
 ```
 Finished runs are skipped, so delete the files in `results/` to start again. Unzip the downloads
 if Kaggle delivers them as `.zip`. Everything ran on a 4-core CPU with 16 GB of memory in about
-five hours; no GPU or paid service is needed.
+six and a half hours; no GPU or paid service is needed.

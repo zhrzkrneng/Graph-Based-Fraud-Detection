@@ -1,0 +1,86 @@
+[
+ {
+  "stage": "feature sets",
+  "features": "first+windows",
+  "val_pr_auc": 0.62,
+  "val_f1": 0.6338,
+  "trees": 163
+ },
+ {
+  "stage": "feature sets",
+  "features": "first+windows+lookahead (rejected)",
+  "val_pr_auc": 0.6273,
+  "val_f1": 0.6465,
+  "trees": 236
+ },
+ {
+  "stage": "feature sets",
+  "features": "first+windows+patterns",
+  "val_pr_auc": 0.6237,
+  "val_f1": 0.6364,
+  "trees": 248
+ },
+ {
+  "stage": "feature sets",
+  "features": "first+windows+patterns+risk",
+  "val_pr_auc": 0.6363,
+  "val_f1": 0.6588,
+  "trees": 260
+ },
+ {
+  "stage": "parameters",
+  "features": "first+windows+patterns+risk+raw",
+  "changed": {},
+  "val_pr_auc": 0.64,
+  "val_f1": 0.6625,
+  "trees": 233
+ },
+ {
+  "stage": "parameters",
+  "features": "first+windows+patterns+risk+raw",
+  "changed": {
+   "max_depth": 10,
+   "min_child_weight": 1,
+   "eta": 0.03
+  },
+  "val_pr_auc": 0.6374,
+  "val_f1": 0.6625,
+  "trees": 462
+ },
+ {
+  "stage": "parameters",
+  "features": "first+windows+patterns+risk+raw",
+  "changed": {
+   "max_depth": 6,
+   "eta": 0.05
+  },
+  "val_pr_auc": 0.6405,
+  "val_f1": 0.6628,
+  "trees": 406
+ },
+ {
+  "stage": "parameters",
+  "features": "first+windows+patterns+risk+raw",
+  "changed": {
+   "normal_rows_kept": 0.25,
+   "max_depth": 8,
+   "eta": 0.04
+  },
+  "val_pr_auc": 0.6535,
+  "val_f1": 0.6744,
+  "trees": 236
+ },
+ {
+  "stage": "parameters",
+  "features": "first+windows+patterns+risk+raw",
+  "changed": {
+   "max_depth": 8,
+   "colsample_bytree": 0.2,
+   "eta": 0.03,
+   "normal_rows_kept": 0.12
+  },
+  "val_pr_auc": 0.6426,
+  "val_f1": 0.6724,
+  "trees": 434
+ }
+]

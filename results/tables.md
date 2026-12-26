@@ -98,3 +98,53 @@
 | Transaction only  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
 | + account history | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
 | + graph features  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
+
+## IBM AML, 60/20/20 split of the AML paper: f1
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.542 ± 0.005 | 0.559 ± 0.009 | 0.447 ± 0.013                       |
+| + time windows, ACH activity, flow patterns | 0.675 ± 0.005 | 0.746 ± 0.007 | 0.634 ± 0.010                       |
+| + risk of earlier transactions (two-stage)  | 0.682 ± 0.005 | 0.763 ± 0.006 | 0.644 ± 0.009                       |
+| Time windows etc., without currency habits  | 0.609 ± 0.008 | 0.701 ± 0.007 | 0.569 ± 0.009                       |
+| Two-stage, without currency habits          | 0.624 ± 0.004 | 0.718 ± 0.009 | 0.580 ± 0.010                       |
+
+## IBM AML, 60/20/20 split of the AML paper: precision
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.668 ± 0.050 | 0.662 ± 0.054 | 0.512 ± 0.061                       |
+| + time windows, ACH activity, flow patterns | 0.866 ± 0.036 | 0.875 ± 0.035 | 0.829 ± 0.057                       |
+| + risk of earlier transactions (two-stage)  | 0.878 ± 0.019 | 0.883 ± 0.017 | 0.838 ± 0.028                       |
+| Time windows etc., without currency habits  | 0.775 ± 0.021 | 0.806 ± 0.027 | 0.695 ± 0.035                       |
+| Two-stage, without currency habits          | 0.773 ± 0.022 | 0.796 ± 0.027 | 0.686 ± 0.037                       |
+
+## IBM AML, 60/20/20 split of the AML paper: recall
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.458 ± 0.021 | 0.486 ± 0.023 | 0.401 ± 0.021                       |
+| + time windows, ACH activity, flow patterns | 0.553 ± 0.014 | 0.650 ± 0.013 | 0.514 ± 0.013                       |
+| + risk of earlier transactions (two-stage)  | 0.558 ± 0.001 | 0.672 ± 0.005 | 0.523 ± 0.005                       |
+| Time windows etc., without currency habits  | 0.502 ± 0.016 | 0.621 ± 0.016 | 0.482 ± 0.018                       |
+| Two-stage, without currency habits          | 0.523 ± 0.005 | 0.655 ± 0.005 | 0.502 ± 0.008                       |
+
+## IBM AML, 60/20/20 split of the AML paper: pr_auc
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.524 ± 0.006 | 0.566 ± 0.010 | 0.414 ± 0.009                       |
+| + time windows, ACH activity, flow patterns | 0.649 ± 0.005 | 0.756 ± 0.003 | 0.616 ± 0.003                       |
+| + risk of earlier transactions (two-stage)  | 0.657 ± 0.005 | 0.769 ± 0.005 | 0.625 ± 0.006                       |
+| Time windows etc., without currency habits  | 0.601 ± 0.006 | 0.724 ± 0.003 | 0.567 ± 0.005                       |
+| Two-stage, without currency habits          | 0.612 ± 0.003 | 0.739 ± 0.002 | 0.582 ± 0.003                       |
+
+## IBM AML, 60/20/20 split of the AML paper: f1 of averaged models
+
+| model                                 |   test |   test, without days after the 10th |   validation |
+|:--------------------------------------|-------:|------------------------------------:|-------------:|
+| first, mean of 5 models               |  0.576 |                               0.469 |        0.553 |
+| risk, mean of 5 models                |  0.772 |                               0.654 |        0.689 |
+| risk_no_currency, mean of 5 models    |  0.727 |                               0.59  |        0.643 |
+| windows, mean of 5 models             |  0.75  |                               0.644 |        0.679 |
+| windows_no_currency, mean of 5 models |  0.711 |                               0.579 |        0.622 |
