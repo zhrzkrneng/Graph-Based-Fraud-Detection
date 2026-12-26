@@ -16,10 +16,10 @@
 | model                         | seen          | unseen        |
 |:------------------------------|:--------------|:--------------|
 | Autoencoder (no labels)       |               | 0.000 ± 0.000 |
-| Graph autoencoder (no labels) |               | 0.004 ± 0.002 |
-| + graph features              | 0.317 ± 0.018 | 0.283 ± 0.002 |
-| GraphSAGE                     | 0.048 ± 0.001 | 0.048 ± 0.008 |
-| Fusion: errors + embeddings   | 0.321 ± 0.017 | 0.304 ± 0.003 |
+| Graph autoencoder (no labels) |               | 0.003 ± 0.001 |
+| + graph features              | 0.319 ± 0.013 | 0.281 ± 0.004 |
+| GraphSAGE                     | 0.078 ± 0.052 | 0.046 ± 0.006 |
+| Fusion: errors + embeddings   | 0.337 ± 0.031 | 0.304 ± 0.002 |
 
 ## recall@1000 by share of labels
 
@@ -38,8 +38,8 @@
 
 | model                         | seen          | unseen        |
 |:------------------------------|:--------------|:--------------|
-| Autoencoder (no labels)       |               | 0.020 ± 0.003 |
-| Graph autoencoder (no labels) |               | 0.082 ± 0.025 |
-| + graph features              | 0.788 ± 0.001 | 0.770 ± 0.010 |
-| GraphSAGE                     | 0.483 ± 0.012 | 0.463 ± 0.006 |
-| Fusion: errors + embeddings   | 0.753 ± 0.011 | 0.745 ± 0.001 |
+| Autoencoder (no labels)       |               | 0.019 ± 0.003 |
+| Graph autoencoder (no labels) |               | 0.086 ± 0.018 |
+| + graph features              | 0.789 ± 0.003 | 0.772 ± 0.008 |
+| GraphSAGE                     | 0.523 ± 0.070 | 0.468 ± 0.009 |
+| Fusion: errors + embeddings   | 0.765 ± 0.023 | 0.752 ± 0.013 |
