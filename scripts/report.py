@@ -138,6 +138,18 @@ def main():
                 table(b, metric, "part", BENCH))
         one = bench[bench["seed"] < 0].pivot(index="model", columns="part", values="f1").round(3)
         add("IBM AML, 60/20/20 split of the AML paper: f1 of averaged models", one)
+    li = read("benchmark_li.jsonl")
+    if len(li):
+        for metric in ("f1", "precision", "recall", "pr_auc"):
+            add(f"IBM AML LI-Small, same protocol and settings: {metric}",
+                table(li[li["seed"] >= 0], metric, "part", BENCH))
+    ext = read("extensions.jsonl")
+    if len(ext):
+        names = {m: m for m in ext["model"].unique()}
+        parts = [table(ext, m, "part", names).rename(columns={"validation": m})
+                 for m in ("f1", "precision", "recall", "pr_auc")]
+        add("Group features and graph network, HI-Small validation days only",
+            pd.concat(parts, axis=1))
     (RES / "tables.md").write_text("\n".join(out))
     figures(ibm, ieee, split)
     print("\n".join(out))

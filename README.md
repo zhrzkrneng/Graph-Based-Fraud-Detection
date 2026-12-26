@@ -99,6 +99,23 @@ These two values are not comparable with the published ones.
 committed before the new model was scored on the test part. Earlier models had been scored on it
 before. The currency ablation was designed after the test scores were known.
 
+### 5. Do group features or a graph network add more?
+Both were tried on top of the two-stage model, on HI-Small validation days only (three seeds), and
+still using strictly earlier transactions. Neither helped, so the model of section 4 is unchanged
+and the test part was not scored again.
+
+| Model | Validation F1 | Validation PR-AUC |
+|---|---|---|
+| **Two-stage model** | **0.684 ± 0.006** | **0.657 ± 0.006** |
+| + shape, money flow and first-stage risk of the group two steps around both accounts | 0.684 ± 0.006 | 0.656 ± 0.003 |
+| Graph attention network on earlier transactions, alone | 0.584 ± 0.006 | 0.573 ± 0.007 |
+| Two-stage model blended with 20% of the graph network | 0.681 ± 0.004 | 0.654 ± 0.005 |
+
+**Why there is little left to gain.** The two-stage model finds 87% of the validation laundering
+that belongs to a named pattern, and 98% once the two accounts have four or more earlier laundering
+transactions. It finds under 1% of the 36% that belongs to no pattern. A model that caught every
+pattern transaction and nothing else would reach an F1 of 0.780 (`results/missed.json`).
+
 ## Method
 | Part | What it does |
 |---|---|

@@ -148,3 +148,16 @@
 | risk_no_currency, mean of 5 models    |  0.727 |                               0.59  |        0.643 |
 | windows, mean of 5 models             |  0.75  |                               0.644 |        0.679 |
 | windows_no_currency, mean of 5 models |  0.711 |                               0.579 |        0.622 |
+
+## Group features and graph network, HI-Small validation days only
+
+| model                              | f1            | precision     | recall        | pr_auc        |
+|:-----------------------------------|:--------------|:--------------|:--------------|:--------------|
+| two-stage model                    | 0.684 ± 0.006 | 0.884 ± 0.024 | 0.558 ± 0.002 | 0.657 ± 0.006 |
+| + group shape                      | 0.685 ± 0.007 | 0.883 ± 0.016 | 0.559 ± 0.007 | 0.657 ± 0.003 |
+| + group risk                       | 0.684 ± 0.003 | 0.884 ± 0.019 | 0.558 ± 0.005 | 0.657 ± 0.000 |
+| + group shape and risk             | 0.684 ± 0.006 | 0.868 ± 0.015 | 0.565 ± 0.007 | 0.656 ± 0.003 |
+| graph network alone                | 0.584 ± 0.006 | 0.746 ± 0.047 | 0.480 ± 0.013 | 0.573 ± 0.007 |
+| two-stage model, 20% graph network | 0.681 ± 0.004 | 0.892 ± 0.017 | 0.551 ± 0.003 | 0.654 ± 0.005 |
+| two-stage model, 35% graph network | 0.676 ± 0.006 | 0.872 ± 0.032 | 0.551 ± 0.005 | 0.648 ± 0.005 |
+| two-stage model, 50% graph network | 0.664 ± 0.008 | 0.869 ± 0.025 | 0.538 ± 0.001 | 0.640 ± 0.003 |
