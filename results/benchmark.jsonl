@@ -1,0 +1,3 @@
+{"model": "first", "seed": 0, "part": "validation", "threshold": 0.5308059453964233, "f1": 0.5436893203883495, "precision": 0.7115097159940209, "recall": 0.4399260628465804, "pr_auc": 0.5293153680445389, "n": 1015667, "n_pos": 1082, "seconds": 40.3}
+{"model": "first", "seed": 0, "part": "test", "threshold": 0.5308059453964233, "f1": 0.5531496062992126, "precision": 0.6738609112709832, "recall": 0.4691151919866444, "pr_auc": 0.5615835412155402, "n": 1015668, "n_pos": 1797, "seconds": 40.5}
+{"model": "first", "seed": 0, "part": "test, without days after the 10th", "threshold": 0.5308059453964233, "f1": 0.4409687184661958, "precision": 0.5202380952380953, "recall": 0.38266199649737304, "pr_auc": 0.4114596151767057, "n": 1014560, "n_pos": 1142, "seconds": 40.7}
