@@ -1,0 +1,11 @@
+numpy
+pandas>=2.2
+pyarrow
+scipy
+scikit-learn
+xgboost
+torch
+matplotlib
+kaggle
+pytest
+tabulate
