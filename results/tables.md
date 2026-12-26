@@ -13,13 +13,13 @@
 
 ## pr_auc per pattern, averaged over the 8 patterns
 
-| model                         | seen           | unseen         |
-|:------------------------------|:---------------|:---------------|
-| Autoencoder (no labels)       |                | 0.000 (1 seed) |
-| Graph autoencoder (no labels) |                | 0.002 (1 seed) |
-| + graph features              | 0.304 (1 seed) | 0.282 (1 seed) |
-| GraphSAGE                     | 0.047 (1 seed) | 0.054 (1 seed) |
-| Fusion: errors + embeddings   | 0.333 (1 seed) | 0.302 (1 seed) |
+| model                         | seen          | unseen        |
+|:------------------------------|:--------------|:--------------|
+| Autoencoder (no labels)       |               | 0.000 ± 0.000 |
+| Graph autoencoder (no labels) |               | 0.004 ± 0.002 |
+| + graph features              | 0.317 ± 0.018 | 0.283 ± 0.002 |
+| GraphSAGE                     | 0.048 ± 0.001 | 0.048 ± 0.008 |
+| Fusion: errors + embeddings   | 0.321 ± 0.017 | 0.304 ± 0.003 |
 
 ## recall@1000 by share of labels
 
@@ -36,10 +36,10 @@
 
 ## recall@1000 per pattern, averaged over the 8 patterns
 
-| model                         | seen           | unseen         |
-|:------------------------------|:---------------|:---------------|
-| Autoencoder (no labels)       |                | 0.018 (1 seed) |
-| Graph autoencoder (no labels) |                | 0.100 (1 seed) |
-| + graph features              | 0.787 (1 seed) | 0.777 (1 seed) |
-| GraphSAGE                     | 0.475 (1 seed) | 0.458 (1 seed) |
-| Fusion: errors + embeddings   | 0.761 (1 seed) | 0.744 (1 seed) |
+| model                         | seen          | unseen        |
+|:------------------------------|:--------------|:--------------|
+| Autoencoder (no labels)       |               | 0.020 ± 0.003 |
+| Graph autoencoder (no labels) |               | 0.082 ± 0.025 |
+| + graph features              | 0.788 ± 0.001 | 0.770 ± 0.010 |
+| GraphSAGE                     | 0.483 ± 0.012 | 0.463 ± 0.006 |
+| Fusion: errors + embeddings   | 0.753 ± 0.011 | 0.745 ± 0.001 |
