@@ -14,6 +14,11 @@ NAMES = {"ae": "Autoencoder (no labels)", "gae": "Graph autoencoder (no labels)"
          "xgb_vendor": "XGBoost history + vendor columns",
          "xgb_vendor_graph": "XGBoost graph + vendor columns"}
 SETS = {"tx": "Transaction only", "history": "+ account history", "graph": "+ graph features"}
+BENCH = {"first": "Graph features of the main experiments",
+         "windows": "+ time windows, ACH activity, flow patterns",
+         "risk": "+ risk of earlier transactions (two-stage)",
+         "windows_no_currency": "Time windows etc., without currency habits",
+         "risk_no_currency": "Two-stage, without currency habits"}
 BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e7e7e7"
 RES = Path("results")
 
@@ -125,6 +130,14 @@ def main():
         split = split.assign(part=split["split"] + ": " + split["subset"])
         for metric in ("pr_auc", "roc_auc", "fraud_rate"):
             add(f"IEEE-CIS: {metric} and account overlap", table(split, metric, "part", SETS))
+    bench = read("benchmark.jsonl")
+    if len(bench):
+        b = bench[bench["seed"] >= 0]
+        for metric in ("f1", "precision", "recall", "pr_auc"):
+            add(f"IBM AML, 60/20/20 split of the AML paper: {metric}",
+                table(b, metric, "part", BENCH))
+        one = bench[bench["seed"] < 0].pivot(index="model", columns="part", values="f1").round(3)
+        add("IBM AML, 60/20/20 split of the AML paper: f1 of averaged models", one)
     (RES / "tables.md").write_text("\n".join(out))
     figures(ibm, ieee, split)
     print("\n".join(out))

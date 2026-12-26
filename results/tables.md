@@ -98,3 +98,43 @@
 | Transaction only  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
 | + account history | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
 | + graph features  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
+
+## IBM AML, 60/20/20 split of the AML paper: f1
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.542 ± 0.005 | 0.559 ± 0.009 | 0.447 ± 0.013                       |
+| + time windows, ACH activity, flow patterns | 0.675 ± 0.005 | 0.746 ± 0.007 | 0.634 ± 0.010                       |
+| + risk of earlier transactions (two-stage)  | 0.682 ± 0.005 | 0.763 ± 0.006 | 0.644 ± 0.009                       |
+
+## IBM AML, 60/20/20 split of the AML paper: precision
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.668 ± 0.050 | 0.662 ± 0.054 | 0.512 ± 0.061                       |
+| + time windows, ACH activity, flow patterns | 0.866 ± 0.036 | 0.875 ± 0.035 | 0.829 ± 0.057                       |
+| + risk of earlier transactions (two-stage)  | 0.878 ± 0.019 | 0.883 ± 0.017 | 0.838 ± 0.028                       |
+
+## IBM AML, 60/20/20 split of the AML paper: recall
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.458 ± 0.021 | 0.486 ± 0.023 | 0.401 ± 0.021                       |
+| + time windows, ACH activity, flow patterns | 0.553 ± 0.014 | 0.650 ± 0.013 | 0.514 ± 0.013                       |
+| + risk of earlier transactions (two-stage)  | 0.558 ± 0.001 | 0.672 ± 0.005 | 0.523 ± 0.005                       |
+
+## IBM AML, 60/20/20 split of the AML paper: pr_auc
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.524 ± 0.006 | 0.566 ± 0.010 | 0.414 ± 0.009                       |
+| + time windows, ACH activity, flow patterns | 0.649 ± 0.005 | 0.756 ± 0.003 | 0.616 ± 0.003                       |
+| + risk of earlier transactions (two-stage)  | 0.657 ± 0.005 | 0.769 ± 0.005 | 0.625 ± 0.006                       |
+
+## IBM AML, 60/20/20 split of the AML paper: f1 of averaged models
+
+| model                     |   test |   test, without days after the 10th |   validation |
+|:--------------------------|-------:|------------------------------------:|-------------:|
+| first, mean of 5 models   |  0.576 |                               0.469 |        0.553 |
+| risk, mean of 5 models    |  0.772 |                               0.654 |        0.689 |
+| windows, mean of 5 models |  0.75  |                               0.644 |        0.679 |

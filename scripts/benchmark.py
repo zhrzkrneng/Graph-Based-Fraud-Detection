@@ -12,6 +12,7 @@ model is the one with the highest mean validation F1, decided before any test sc
 
 Usage: python -m scripts.benchmark            # validation scores only
        python -m scripts.benchmark --test     # also the test scores; run once, at the end
+       python -m scripts.benchmark --test --no-currency   # ablation, made after the test run
 """
 import argparse
 import json
@@ -33,6 +34,27 @@ PARAMS = dict(objective="binary:logistic", eval_metric="aucpr", tree_method="his
               max_bin=128)
 KEEP_NEG, KEEP_NEG_VAL, STAGE1_KEEP, STAGE1_TREES, FOLDS = 0.25, 0.15, 0.06, 160, 4
 CHUNK = 200_000
+
+
+class Columns:
+    """Some columns of an array on disk, read only when rows are requested."""
+    def __init__(self, array, keep):
+        self.array, self.keep, self.shape = array, np.asarray(keep), (len(array), len(keep))
+
+    def __getitem__(self, idx):
+        return self.array[idx][:, self.keep]
+
+
+def without_currency_habit(F, df_head):
+    """Remove every feature that says whether an account has used this currency before."""
+    train = np.ones(len(df_head), bool)
+    names = {"windows": window_features(df_head, train)[1], "raw": raw_features(df_head)[1]}
+    out = dict(F)
+    for k, cols in names.items():
+        out[k] = Columns(F[k], [i for i, c in enumerate(cols)
+                                if "same_currency" not in c and "currency_n" not in c
+                                and c not in ("cur_paid", "cur_recv")])
+    return out
 
 
 def rows(parts, idx):
@@ -100,6 +122,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--test", action="store_true")
+    ap.add_argument("--no-currency", action="store_true")
     args = ap.parse_args()
     cache = Path(args.cache)
     cache.mkdir(parents=True, exist_ok=True)
@@ -115,6 +138,10 @@ def main():
     y, n = df["y"].to_numpy(), len(df)
     a, b = int(0.6 * n), int(0.8 * n)
     F = {k: np.load(cache / f"{k}.npy", mmap_mode="r") for k in ("first", "windows", "patterns", "raw")}
+    models, tag = ("first", "windows", "risk"), ""
+    if args.no_currency:
+        F = without_currency_habit(F, load(args.data, last_day=99).head(1000))
+        models, tag = ("windows", "risk"), "_no_currency"
     evals = {"validation": np.arange(n) < b}
     evals["validation"][:a] = False
     if args.test:
@@ -125,7 +152,8 @@ def main():
     def report(name, seed, s, t0):
         th = best_threshold(y[a:b], s[a:b])
         for part, m in evals.items():
-            r = dict(model=name, seed=seed, part=part, threshold=th, **scores(y[m], s[m], th),
+            r = dict(model=name.replace("risk", "risk" + tag).replace("windows", "windows" + tag),
+                     seed=seed, part=part, threshold=th, **scores(y[m], s[m], th),
                      seconds=round(time.time() - t0, 1))
             with open(args.out, "a") as f:
                 f.write(json.dumps(r) + "\n")
@@ -133,7 +161,7 @@ def main():
 
     for seed in args.seeds:
         rich = [F["first"], F["windows"], F["patterns"], F["raw"]]
-        for name in ("first", "windows", "risk"):
+        for name in models:
             t0 = time.time()
             parts = [F["first"]] if name == "first" else rich
             if name == "risk":
