@@ -43,3 +43,58 @@
 | + graph features              | 0.789 ± 0.003 | 0.772 ± 0.008 |
 | GraphSAGE                     | 0.523 ± 0.070 | 0.468 ± 0.009 |
 | Fusion: errors + embeddings   | 0.765 ± 0.023 | 0.752 ± 0.013 |
+
+## IBM AML: pr_auc of each day (diagnosis)
+
+| model            | validation    | test          | day 7         | day 8         | day 9         | day 10        |
+|:-----------------|:--------------|:--------------|:--------------|:--------------|:--------------|:--------------|
+| + graph features | 0.533 ± 0.014 | 0.451 ± 0.010 | 0.557 ± 0.013 | 0.511 ± 0.015 | 0.403 ± 0.008 | 0.528 ± 0.025 |
+| GraphSAGE        | 0.335 ± 0.075 | 0.281 ± 0.066 | 0.333 ± 0.088 | 0.338 ± 0.064 | 0.254 ± 0.062 | 0.316 ± 0.072 |
+
+## IEEE-CIS: pr_auc by share of labels, and under a random split
+
+| model                            | 100%          | 10%           | 1%            | random split   |
+|:---------------------------------|:--------------|:--------------|:--------------|:---------------|
+| Autoencoder (no labels)          | 0.051 ± 0.002 |               |               |                |
+| XGBoost: transaction only        | 0.191 ± 0.007 | 0.172 ± 0.004 | 0.129 ± 0.011 | 0.422 ± 0.008  |
+| + account history                | 0.187 ± 0.017 | 0.146 ± 0.013 | 0.111 ± 0.014 | 0.453 ± 0.005  |
+| + graph features                 | 0.170 ± 0.014 | 0.122 ± 0.013 | 0.100 ± 0.019 | 0.545 ± 0.007  |
+| XGBoost graph + anomaly errors   | 0.158 ± 0.017 | 0.120 ± 0.019 | 0.108 ± 0.019 |                |
+| XGBoost history + vendor columns | 0.523 ± 0.004 | 0.459 ± 0.016 | 0.344 ± 0.027 |                |
+| XGBoost graph + vendor columns   | 0.513 ± 0.006 | 0.444 ± 0.015 | 0.321 ± 0.045 |                |
+
+## IEEE-CIS: recall@1000 by share of labels, and under a random split
+
+| model                            | 100%          | 10%           | 1%            | random split   |
+|:---------------------------------|:--------------|:--------------|:--------------|:---------------|
+| Autoencoder (no labels)          | 0.000 ± 0.000 |               |               |                |
+| XGBoost: transaction only        | 0.113 ± 0.003 | 0.108 ± 0.004 | 0.077 ± 0.011 | 0.202 ± 0.002  |
+| + account history                | 0.101 ± 0.014 | 0.077 ± 0.018 | 0.053 ± 0.012 | 0.215 ± 0.003  |
+| + graph features                 | 0.092 ± 0.009 | 0.054 ± 0.031 | 0.041 ± 0.021 | 0.248 ± 0.002  |
+| XGBoost graph + anomaly errors   | 0.082 ± 0.020 | 0.035 ± 0.038 | 0.052 ± 0.033 |                |
+| XGBoost history + vendor columns | 0.269 ± 0.002 | 0.260 ± 0.002 | 0.211 ± 0.023 |                |
+| XGBoost graph + vendor columns   | 0.265 ± 0.002 | 0.257 ± 0.004 | 0.188 ± 0.040 |                |
+
+## IEEE-CIS: pr_auc and account overlap
+
+| model             | random: all   | random: account in training   | random: account not in training   | account-disjoint: all   |
+|:------------------|:--------------|:------------------------------|:----------------------------------|:------------------------|
+| Transaction only  | 0.422 ± 0.008 | 0.445 ± 0.011                 | 0.355 ± 0.006                     | 0.283 ± 0.013           |
+| + account history | 0.453 ± 0.005 | 0.476 ± 0.007                 | 0.365 ± 0.009                     | 0.285 ± 0.015           |
+| + graph features  | 0.545 ± 0.007 | 0.579 ± 0.008                 | 0.420 ± 0.010                     | 0.327 ± 0.021           |
+
+## IEEE-CIS: roc_auc and account overlap
+
+| model             | random: all   | random: account in training   | random: account not in training   | account-disjoint: all   |
+|:------------------|:--------------|:------------------------------|:----------------------------------|:------------------------|
+| Transaction only  | 0.883 ± 0.002 | 0.887 ± 0.002                 | 0.867 ± 0.007                     | 0.818 ± 0.007           |
+| + account history | 0.892 ± 0.001 | 0.894 ± 0.001                 | 0.878 ± 0.004                     | 0.828 ± 0.016           |
+| + graph features  | 0.911 ± 0.001 | 0.917 ± 0.001                 | 0.889 ± 0.005                     | 0.823 ± 0.013           |
+
+## IEEE-CIS: fraud_rate and account overlap
+
+| model             | random: all   | random: account in training   | random: account not in training   | account-disjoint: all   |
+|:------------------|:--------------|:------------------------------|:----------------------------------|:------------------------|
+| Transaction only  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
+| + account history | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
+| + graph features  | 0.038 ± 0.001 | 0.041 ± 0.001                 | 0.029 ± 0.001                     | 0.037 ± 0.002           |
