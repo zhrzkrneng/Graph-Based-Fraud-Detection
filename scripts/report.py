@@ -1,30 +1,134 @@
-"""Summarise results/runs.jsonl as results/tables.md (mean and sd over seeds)."""
+"""Turn the raw runs in results/*.jsonl into results/tables.md and results/figures/*.png.
+Cells are mean ± standard deviation over seeds."""
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import pandas as pd
 
 NAMES = {"ae": "Autoencoder (no labels)", "gae": "Graph autoencoder (no labels)",
          "xgb_tx": "XGBoost: transaction only", "xgb_history": "+ account history",
          "xgb_graph": "+ graph features", "sage": "GraphSAGE",
-         "xgb_errors": "XGBoost graph + anomaly errors", "fusion": "Fusion: errors + embeddings"}
+         "xgb_errors": "XGBoost graph + anomaly errors", "fusion": "Fusion: errors + embeddings",
+         "xgb_vendor": "XGBoost history + vendor columns",
+         "xgb_vendor_graph": "XGBoost graph + vendor columns"}
+SETS = {"tx": "Transaction only", "history": "+ account history", "graph": "+ graph features"}
+BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e7e7e7"
+RES = Path("results")
 
 
-def table(df, metric, column):
+def table(df, metric, column, names=NAMES):
     g = df.groupby(["model", column], sort=False)[metric].agg(["mean", "std", "size"])
     cell = g.apply(lambda r: f"{r['mean']:.3f} ± {r['std']:.3f}" if r["size"] > 1
                    else f"{r['mean']:.3f} (1 seed)", axis=1)
     t = cell.unstack(column)
-    return t.reindex([m for m in NAMES if m in t.index]).rename(index=NAMES).fillna("")
+    return t.reindex([m for m in names if m in t.index]).rename(index=names).fillna("")
+
+
+def read(name):
+    p = RES / name
+    return pd.read_json(p, lines=True) if p.exists() else pd.DataFrame()
+
+
+def bars(ax, stats, labels, title, xmax):
+    ax.barh(range(len(stats)), stats["mean"], height=0.5, color=BLUE, zorder=2)
+    ax.errorbar(stats["mean"], range(len(stats)), xerr=stats["std"], fmt="none",
+                ecolor=INK, elinewidth=1.2, capsize=3, zorder=3)
+    for i, (m, s) in enumerate(zip(stats["mean"], stats["std"])):
+        ax.text(m + s + 0.02 * xmax, i, f"{m:.3f}", va="center", color=INK, fontsize=9)
+    ax.set_yticks(range(len(stats)), labels)
+    ax.invert_yaxis()
+    ax.set_xlim(0, xmax)
+    ax.set_title(title, loc="left", fontsize=10, color=INK)
+    style(ax)
+
+
+def style(ax):
+    ax.grid(axis="x", color=GRID, linewidth=0.8, zorder=0)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    ax.spines["left"].set_color("#c2c2c2")
+    ax.tick_params(length=0, colors=MUTED, labelsize=9)
+
+
+def save(fig, name):
+    (RES / "figures").mkdir(exist_ok=True)
+    fig.savefig(RES / "figures" / name, dpi=200, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def figures(ibm, ieee, split):
+    main = ibm[ibm["exp"] == "main"].groupby("model")["pr_auc"].agg(["mean", "std"])
+    order = [m for m in NAMES if m in main.index]
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    bars(ax, main.loc[order], [NAMES[m] for m in order],
+         "IBM AML (synthetic), time split, all labels", 0.55)
+    ax.set_xlabel("PR-AUC on test days (mean ± sd, 5 seeds)", color=MUTED, fontsize=9)
+    save(fig, "ibm_models.png")
+
+    if len(ieee) and len(split):
+        time = ieee[(ieee["setting"] == "100%")].assign(model=lambda d: d["model"].str[4:])
+        whole = split[split["subset"] == "all"]
+        panels = [("Random split", whole[whole["split"] == "random"]),
+                  ("Random, no shared accounts", whole[whole["split"] == "account-disjoint"]),
+                  ("Time split (train on the past)", time)]
+        fig, axes = plt.subplots(1, 3, figsize=(10, 2.3), sharey=True)
+        for ax, (title, d) in zip(axes, panels):
+            bars(ax, d.groupby("model")["pr_auc"].agg(["mean", "std"]).loc[list(SETS)],
+                 list(SETS.values()), title, 0.7)
+        axes[0].set_ylim(2.5, -0.5)
+        axes[1].set_xlabel("PR-AUC on IEEE-CIS (real payments; mean ± sd, 5 seeds)",
+                           color=MUTED, fontsize=9)
+        save(fig, "ieee_splits.png")
+
+    d = ibm[(ibm["model"] == "xgb_graph") & ibm["exp"].isin(["seen", "unseen"])]
+    d = d.pivot_table(index="setting", columns="exp", values="pr_auc").sort_values("seen")
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    ax.hlines(range(len(d)), d.min(axis=1), d.max(axis=1), color="#c2c2c2", linewidth=2, zorder=1)
+    for col, color, label in (("seen", BLUE, "Pattern present in training"),
+                              ("unseen", ORANGE, "Pattern removed from training")):
+        ax.scatter(d[col], range(len(d)), s=70, color=color, edgecolor="white", linewidth=1.5,
+                   label=label, zorder=3)
+    ax.set_yticks(range(len(d)), [p.capitalize() for p in d.index])
+    ax.set_xlim(0, 0.55)
+    style(ax)
+    ax.set_title("XGBoost with graph features, scored on one laundering pattern at a time",
+                 loc="left", fontsize=10, color=INK, pad=28)
+    ax.set_xlabel("PR-AUC (mean of 3 seeds)", color=MUTED, fontsize=9)
+    ax.legend(frameon=False, fontsize=9, ncols=2, loc="lower left", bbox_to_anchor=(0, 1),
+              labelcolor=MUTED, borderaxespad=0.2)
+    save(fig, "ibm_unseen.png")
+
+
+def main():
+    ibm, ieee = read("runs.jsonl"), read("runs_ieee.jsonl")
+    split, sage = read("runs_split_check.jsonl"), read("runs_sage_check.jsonl")
+    out = []
+
+    def add(title, t):
+        out.extend([f"## {title}", "", t.to_markdown(), ""])
+
+    for metric in ("pr_auc", "recall@1000"):
+        add(f"IBM AML: {metric} by share of labels",
+            table(ibm[ibm["exp"].isin(["main", "labels"])], metric, "setting"))
+        d = ibm[ibm["exp"].isin(["seen", "unseen"])]
+        d = d.groupby(["exp", "model", "seed"], as_index=False)[metric].mean()
+        add(f"IBM AML: {metric} per laundering pattern, averaged over the 8 patterns",
+            table(d, metric, "exp"))
+    if len(sage):
+        add("IBM AML: pr_auc of each day (diagnosis)", table(sage, "pr_auc", "part"))
+    if len(ieee) and len(split):
+        for metric in ("pr_auc", "recall@1000"):
+            add(f"IEEE-CIS: {metric} by share of labels, and under a random split",
+                table(ieee, metric, "setting"))
+        split = split.assign(part=split["split"] + ": " + split["subset"])
+        for metric in ("pr_auc", "roc_auc", "fraud_rate"):
+            add(f"IEEE-CIS: {metric} and account overlap", table(split, metric, "part", SETS))
+    (RES / "tables.md").write_text("\n".join(out))
+    figures(ibm, ieee, split)
+    print("\n".join(out))
 
 
 if __name__ == "__main__":
-    df = pd.read_json("results/runs.jsonl", lines=True)
-    out = []
-    for metric in ("pr_auc", "recall@1000"):
-        out += [f"## {metric} by share of labels", "",
-                table(df[df["exp"].isin(["main", "labels"])], metric, "setting").to_markdown(), ""]
-        d = df[df["exp"].isin(["seen", "unseen"])]
-        if len(d):
-            d = d.groupby(["exp", "model", "seed"], as_index=False)[metric].mean()
-            out += [f"## {metric} per pattern, averaged over the 8 patterns", "",
-                    table(d, metric, "exp").to_markdown(), ""]
-    open("results/tables.md", "w").write("\n".join(out))
-    print("\n".join(out))
+    main()

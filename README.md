@@ -3,8 +3,9 @@
 When labels are scarce, or a laundering pattern has never been seen before, do graph and
 autoencoder signals add anything to a strong gradient-boosting baseline?
 
-**Status: work in progress.** The pipelines for both data sets are in place; the experiments
-are still running, so no final results are reported yet.
+**Status: work in progress.** The IBM experiments are complete (`results/tables.md`). The first
+IEEE-CIS results were withdrawn: rows with a missing address or card age were merged into one
+account. That is fixed and tested, and the experiments are being rerun.
 
 ## Data
 [IBM Transactions for Anti Money Laundering](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml),

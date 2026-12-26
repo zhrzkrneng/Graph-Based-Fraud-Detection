@@ -27,10 +27,12 @@ def split_masks(t):
 
 
 def account_proxy(df):
-    """card1 + addr1 + day the card was first seen (transaction day minus D1)."""
+    """card1 + addr1 + day the card was first seen (transaction day minus D1).
+    A missing part is a value of its own: left as NaN it would turn the whole key into NaN
+    and merge every incomplete row into one giant account."""
     start = np.floor(df["TransactionDT"] / DAY) - df["D1"]
-    key = df["card1"].astype(str) + "_" + df["addr1"].astype(str) + "_" + start.astype(str)
-    return pd.factorize(key)[0]
+    key = pd.DataFrame({"card": df["card1"], "addr": df["addr1"], "start": start})
+    return key.groupby(["card", "addr", "start"], dropna=False, sort=False).ngroup().to_numpy()
 
 
 def build(df):
@@ -81,3 +83,15 @@ def build(df):
         vendor.append(c)
     F = pd.DataFrame({k: np.asarray(v, dtype=np.float32) for k, v in X.items()})
     return F, {"tx": tx, "history": history, "graph": graph, "vendor": vendor}
+
+
+def grouped_split(groups, sizes, seed):
+    """Random split in which every group (account) lies entirely in one part.
+    `sizes` are the target row counts; returns row positions for each part."""
+    groups = np.asarray(groups)
+    ids, inv, count = np.unique(groups, return_inverse=True, return_counts=True)
+    order = np.random.default_rng(seed).permutation(len(ids))
+    end = np.empty(len(ids), dtype=np.int64)
+    end[order] = np.cumsum(count[order])
+    part = np.searchsorted(np.cumsum(sizes)[:-1], end, side="left")
+    return [np.flatnonzero(part[inv] == k) for k in range(len(sizes))]

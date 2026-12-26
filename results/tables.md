@@ -1,4 +1,4 @@
-## pr_auc by share of labels
+## IBM AML: pr_auc by share of labels
 
 | model                          | 100%          | 10%           | 1%            |
 |:-------------------------------|:--------------|:--------------|:--------------|
@@ -11,7 +11,7 @@
 | XGBoost graph + anomaly errors | 0.459 ± 0.012 | 0.310 ± 0.027 | 0.056 ± 0.032 |
 | Fusion: errors + embeddings    | 0.449 ± 0.015 | 0.270 ± 0.031 | 0.050 ± 0.031 |
 
-## pr_auc per pattern, averaged over the 8 patterns
+## IBM AML: pr_auc per laundering pattern, averaged over the 8 patterns
 
 | model                         | seen          | unseen        |
 |:------------------------------|:--------------|:--------------|
@@ -21,7 +21,7 @@
 | GraphSAGE                     | 0.078 ± 0.052 | 0.046 ± 0.006 |
 | Fusion: errors + embeddings   | 0.337 ± 0.031 | 0.304 ± 0.002 |
 
-## recall@1000 by share of labels
+## IBM AML: recall@1000 by share of labels
 
 | model                          | 100%          | 10%           | 1%            |
 |:-------------------------------|:--------------|:--------------|:--------------|
@@ -34,7 +34,7 @@
 | XGBoost graph + anomaly errors | 0.481 ± 0.006 | 0.373 ± 0.025 | 0.096 ± 0.063 |
 | Fusion: errors + embeddings    | 0.467 ± 0.011 | 0.348 ± 0.030 | 0.099 ± 0.055 |
 
-## recall@1000 per pattern, averaged over the 8 patterns
+## IBM AML: recall@1000 per laundering pattern, averaged over the 8 patterns
 
 | model                         | seen          | unseen        |
 |:------------------------------|:--------------|:--------------|

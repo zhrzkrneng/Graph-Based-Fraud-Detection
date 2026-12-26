@@ -47,3 +47,22 @@ def test_future_does_not_change_past_features():
     e.loc[late, ["card1", "DeviceInfo", "TransactionAmt"]] = [0, "x", 9999.0]
     a, b = build(d)[0], build(e)[0]
     pd.testing.assert_frame_equal(a[~late], b[~late])
+
+
+def test_grouped_split_keeps_accounts_apart():
+    from fraudgraph.ieee import grouped_split
+    groups = np.random.default_rng(0).integers(0, 2000, 10_000)
+    sizes = [6000, 2000, 2000]
+    parts = grouped_split(groups, sizes, seed=1)
+    assert sorted(np.concatenate(parts)) == list(range(10_000))
+    sets = [set(groups[p]) for p in parts]
+    assert not (sets[0] & sets[1] or sets[0] & sets[2] or sets[1] & sets[2])
+    assert all(abs(len(p) - s) < 100 for p, s in zip(parts, sizes))
+
+
+def test_missing_address_or_age_does_not_merge_cards():
+    d = pd.DataFrame({"card1": [1, 2, 1, 2, 1], "addr1": [np.nan, np.nan, np.nan, 5.0, 5.0],
+                      "D1": [0.0, 0.0, 0.0, np.nan, np.nan], "TransactionDT": [DAY] * 5})
+    a = account_proxy(d)
+    assert (a >= 0).all()
+    assert a[0] == a[2] and len({a[0], a[1], a[3], a[4]}) == 4
