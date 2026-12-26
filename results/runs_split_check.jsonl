@@ -1,0 +1,3 @@
+{"split": "random", "subset": "all", "seed": 0, "model": "tx", "n_test": 92427, "fraud_rate": 0.037900180683133715, "pr_auc": 0.42521117238759903, "recall@1000": 0.2032543534113617, "roc_auc": 0.8862450539929962}
+{"split": "random", "subset": "account in training", "seed": 0, "model": "tx", "n_test": 67056, "fraud_rate": 0.04163684084943928, "pr_auc": 0.447352670975525, "recall@1000": 0.2431948424068768, "roc_auc": 0.889019366121197}
+{"split": "random", "subset": "account not in training", "seed": 0, "model": "tx", "n_test": 25371, "fraud_rate": 0.028024122029088328, "pr_auc": 0.3588846727865714, "recall@1000": 0.4669479606188467, "roc_auc": 0.8767997508734827}
