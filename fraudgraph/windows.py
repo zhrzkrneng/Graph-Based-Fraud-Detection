@@ -129,11 +129,11 @@ def _overlap(a, na, b, nb_):
 
 
 @nb.njit(parallel=True)
-def _patterns(po, oo, pi, oi, src, dst, t, ach, window):
+def _patterns(po, oo, pi, oi, src, dst, t, ach, window, ahead):
     """Fan, scatter-gather, bipartite and cycle counts around each transaction u -> v."""
     R = np.zeros((len(src), N_PATTERN), np.float32)
     for i in nb.prange(len(src)):
-        u, v, now, c = src[i], dst[i], t[i], ach[i]
+        u, v, now, c = src[i], dst[i], t[i] + ahead, ach[i]
         A, B, U, V = (np.empty(FAN, np.int64), np.empty(FAN, np.int64),
                       np.empty(FAN, np.int64), np.empty(FAN, np.int64))
         P, Q, Y = np.empty(8 * FAN, np.int64), np.empty(8 * FAN, np.int64), np.empty(20, np.int64)
@@ -208,10 +208,12 @@ def window_features(df, train):
     return np.hstack(parts), sum(names, [])
 
 
-def pattern_features(df, windows=(1440, 5760)):
+def pattern_features(df, windows=(1440, 5760), ahead=0):
+    """Flow patterns in the look-back windows; the offline model sets `ahead` to shift the end of
+    the window that many minutes past the transaction."""
     src, dst, t, out, inn = _views(df)
     ach = (df["format"] == "ACH").to_numpy()
-    R = [_patterns(*out, *inn, src, dst, t, ach, w) for w in windows]
+    R = [_patterns(*out, *inn, src, dst, t, ach, w, ahead) for w in windows]
     return np.hstack(R), [f"{p}_{w // 1440}d" for w in windows for p in PATTERN]
 
 

@@ -1,6 +1,7 @@
 """Group features: the neighbourhood two steps around both accounts of a transaction.
 
-As in windows.py, every feature uses strictly earlier transactions only (minute resolution).
+As in windows.py, every feature uses strictly earlier transactions only (minute resolution),
+unless `ahead` is set: the offline model also follows transactions up to the same distance later.
 Rows must be sorted by time.
 """
 import numba as nb
@@ -38,6 +39,22 @@ def _follow(ptr, order, t, v, now, window, ach, only_ach, limit, out, size):
 
 
 @nb.njit
+def _follow_ahead(ptr, order, t, v, i, window, ach, only_ach, limit, out, size):
+    """Append the next transactions of v in [t[i], t[i] + window], without transaction i."""
+    k, seen = last_before(ptr, order, t, v, t[i]) + 1, 0
+    while k < ptr[v + 1] and seen < limit:
+        e = order[k]
+        if t[e] > t[i] + window:
+            break
+        if e != i and (ach[e] or not only_ach):
+            out[size] = e
+            size += 1
+        seen += 1
+        k += 1
+    return size
+
+
+@nb.njit
 def _longest_run(a):
     best = run = 1
     for i in range(1, len(a)):
@@ -47,12 +64,15 @@ def _longest_run(a):
 
 
 @nb.njit
-def _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i, buf):
+def _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i, ahead, buf):
     """Distinct transactions within two steps of either account of transaction i."""
     now, n = t[i], 0
     for v in (src[i], dst[i]):
         n = _follow(po, oo, t, v, now, window, ach, only_ach, NEAR, buf, n)
         n = _follow(pi, oi, t, v, now, window, ach, only_ach, NEAR, buf, n)
+        if ahead:
+            n = _follow_ahead(po, oo, t, v, i, window, ach, only_ach, NEAR, buf, n)
+            n = _follow_ahead(pi, oi, t, v, i, window, ach, only_ach, NEAR, buf, n)
     if n == 0:
         return buf[:0]
     ends = np.empty(2 * n, np.int64)
@@ -62,15 +82,18 @@ def _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i, buf):
         if v != src[i] and v != dst[i]:
             n = _follow(po, oo, t, v, now, window, ach, only_ach, FAR, buf, n)
             n = _follow(pi, oi, t, v, now, window, ach, only_ach, FAR, buf, n)
+            if ahead:
+                n = _follow_ahead(po, oo, t, v, i, window, ach, only_ach, FAR, buf, n)
+                n = _follow_ahead(pi, oi, t, v, i, window, ach, only_ach, FAR, buf, n)
     return np.unique(buf[:n])
 
 
 @nb.njit(parallel=True)
-def _shape(po, oo, pi, oi, src, dst, t, ach, la, bank, only_ach, window):
+def _shape(po, oo, pi, oi, src, dst, t, ach, la, bank, ahead, only_ach, window):
     R = np.zeros((len(src), N_SHAPE), np.float32)
     for i in nb.prange(len(src)):
-        E = _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i,
-                   np.empty(MAX_EDGES * 2, np.int64))
+        E = _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i, ahead,
+                   np.empty(MAX_EDGES * 4, np.int64))
         m = len(E)
         if m == 0:
             continue
@@ -91,11 +114,11 @@ def _shape(po, oo, pi, oi, src, dst, t, ach, la, bank, only_ach, window):
 
 
 @nb.njit(parallel=True)
-def _group_risk(po, oo, pi, oi, src, dst, t, ach, la, score, only_ach, window):
+def _group_risk(po, oo, pi, oi, src, dst, t, ach, la, score, ahead, only_ach, window):
     R = np.zeros((len(src), N_RISK), np.float32)
     for i in nb.prange(len(src)):
-        E = _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i,
-                   np.empty(MAX_EDGES * 2, np.int64))
+        E = _group(po, oo, pi, oi, src, dst, t, ach, only_ach, window, i, ahead,
+                   np.empty(MAX_EDGES * 4, np.int64))
         top = second = total = high = money = 0.0
         for e in E:
             x = score[e]
@@ -177,22 +200,24 @@ def _amounts(df, train):
     return la - df["cur_paid"].map(med).fillna(med.median()).to_numpy(dtype=float)
 
 
-def group_features(df, train):
+def group_features(df, train, ahead=False):
     """Size, shape, money and timing of the group around each transaction."""
     src, dst, t, out, inn = _views(df)
     ach, la = (df["format"] == "ACH").to_numpy(), _amounts(df, train)
     bank = df["from_bank"].to_numpy()
-    R = [_shape(*out, *inn, src, dst, t, ach, la, bank, *g) for g in GROUPS.values()]
+    R = [_shape(*out, *inn, src, dst, t, ach, la, bank, ahead, *g) for g in GROUPS.values()]
     return np.hstack(R), [f"group_{g}_{s}" for g in GROUPS for s in SHAPE]
 
 
-def group_risk_features(df, train, score):
+def group_risk_features(df, train, score, ahead=False):
     """First-stage risk inside the group, along the money trail and in growing risky groups."""
     src, dst, t, out, inn = _views(df)
     ach, la = (df["format"] == "ACH").to_numpy(), _amounts(df, train)
     score = np.asarray(score, np.float32)
-    R = [_group_risk(*out, *inn, src, dst, t, ach, la, score, *g) for g in GROUPS.values()]
+    R = [_group_risk(*out, *inn, src, dst, t, ach, la, score, ahead, *g) for g in GROUPS.values()]
     names = [f"group_{g}_risk_{s}" for g in GROUPS for s in RISK]
+    if ahead:
+        return np.hstack(R), names
     R.append(np.column_stack(_chain(*inn, src, t, ach, score, 2880)))
     names += [f"trail_{s}" for s in CHAIN]
     for cut in (0.1, 0.4):
