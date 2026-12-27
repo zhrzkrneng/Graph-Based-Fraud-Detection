@@ -1,4 +1,4 @@
-"""Load the IBM AML (HI-Small) transactions and their laundering-pattern labels."""
+"""Load the IBM AML (HI-Small or LI-Small) transactions and their laundering-pattern labels."""
 from pathlib import Path
 
 import numpy as np
@@ -36,12 +36,12 @@ def read_patterns(path):
                       "amt_paid": float, "y": int})
 
 
-def load(data_dir, last_day=LAST_DAY):
+def load(data_dir, last_day=LAST_DAY, name="HI-Small"):
     data_dir = Path(data_dir)
-    with open(data_dir / "HI-Small_Trans.csv") as f:
+    with open(data_dir / f"{name}_Trans.csv") as f:
         next(f)
         df = _read(f)
-    pat = read_patterns(data_dir / "HI-Small_Patterns.txt").drop(columns="y")
+    pat = read_patterns(data_dir / f"{name}_Patterns.txt").drop(columns="y")
     df = df.drop_duplicates().merge(pat.drop_duplicates(KEY), on=KEY, how="left")
     df["pattern"] = df["pattern"].fillna("NONE")
     ts = pd.to_datetime(df["ts"], format="%Y/%m/%d %H:%M")

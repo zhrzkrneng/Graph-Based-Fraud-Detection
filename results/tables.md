@@ -148,3 +148,56 @@
 | risk_no_currency, mean of 5 models    |  0.727 |                               0.59  |        0.643 |
 | windows, mean of 5 models             |  0.75  |                               0.644 |        0.679 |
 | windows_no_currency, mean of 5 models |  0.711 |                               0.579 |        0.622 |
+
+## IBM AML LI-Small, same protocol and settings: f1
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.269 ± 0.009 | 0.227 ± 0.008 | 0.169 ± 0.007                       |
+| + time windows, ACH activity, flow patterns | 0.356 ± 0.014 | 0.407 ± 0.012 | 0.302 ± 0.009                       |
+| + risk of earlier transactions (two-stage)  | 0.361 ± 0.008 | 0.418 ± 0.006 | 0.301 ± 0.004                       |
+| Time windows etc., without currency habits  | 0.317 ± 0.007 | 0.368 ± 0.008 | 0.273 ± 0.007                       |
+| Two-stage, without currency habits          | 0.330 ± 0.006 | 0.386 ± 0.023 | 0.279 ± 0.015                       |
+
+## IBM AML LI-Small, same protocol and settings: precision
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.387 ± 0.051 | 0.230 ± 0.033 | 0.166 ± 0.025                       |
+| + time windows, ACH activity, flow patterns | 0.742 ± 0.058 | 0.695 ± 0.072 | 0.592 ± 0.082                       |
+| + risk of earlier transactions (two-stage)  | 0.757 ± 0.043 | 0.675 ± 0.048 | 0.566 ± 0.058                       |
+| Time windows etc., without currency habits  | 0.469 ± 0.026 | 0.451 ± 0.036 | 0.344 ± 0.032                       |
+| Two-stage, without currency habits          | 0.617 ± 0.125 | 0.571 ± 0.143 | 0.456 ± 0.138                       |
+
+## IBM AML LI-Small, same protocol and settings: recall
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.208 ± 0.011 | 0.229 ± 0.018 | 0.177 ± 0.015                       |
+| + time windows, ACH activity, flow patterns | 0.235 ± 0.010 | 0.289 ± 0.014 | 0.204 ± 0.010                       |
+| + risk of earlier transactions (two-stage)  | 0.237 ± 0.004 | 0.303 ± 0.006 | 0.206 ± 0.004                       |
+| Time windows etc., without currency habits  | 0.239 ± 0.009 | 0.311 ± 0.010 | 0.228 ± 0.010                       |
+| Two-stage, without currency habits          | 0.230 ± 0.019 | 0.301 ± 0.022 | 0.210 ± 0.022                       |
+
+## IBM AML LI-Small, same protocol and settings: pr_auc
+
+| model                                       | validation    | test          | test, without days after the 10th   |
+|:--------------------------------------------|:--------------|:--------------|:------------------------------------|
+| Graph features of the main experiments      | 0.218 ± 0.007 | 0.162 ± 0.012 | 0.111 ± 0.009                       |
+| + time windows, ACH activity, flow patterns | 0.315 ± 0.009 | 0.371 ± 0.010 | 0.267 ± 0.006                       |
+| + risk of earlier transactions (two-stage)  | 0.317 ± 0.005 | 0.379 ± 0.002 | 0.269 ± 0.001                       |
+| Time windows etc., without currency habits  | 0.285 ± 0.004 | 0.337 ± 0.004 | 0.240 ± 0.005                       |
+| Two-stage, without currency habits          | 0.294 ± 0.002 | 0.356 ± 0.007 | 0.249 ± 0.006                       |
+
+## Group features and graph network, HI-Small validation days only
+
+| model                              | f1            | precision     | recall        | pr_auc        |
+|:-----------------------------------|:--------------|:--------------|:--------------|:--------------|
+| two-stage model                    | 0.684 ± 0.006 | 0.884 ± 0.024 | 0.558 ± 0.002 | 0.657 ± 0.006 |
+| + group shape                      | 0.685 ± 0.007 | 0.883 ± 0.016 | 0.559 ± 0.007 | 0.657 ± 0.003 |
+| + group risk                       | 0.684 ± 0.003 | 0.884 ± 0.019 | 0.558 ± 0.005 | 0.657 ± 0.000 |
+| + group shape and risk             | 0.684 ± 0.006 | 0.868 ± 0.015 | 0.565 ± 0.007 | 0.656 ± 0.003 |
+| graph network alone                | 0.584 ± 0.006 | 0.746 ± 0.047 | 0.480 ± 0.013 | 0.573 ± 0.007 |
+| two-stage model, 20% graph network | 0.681 ± 0.004 | 0.892 ± 0.017 | 0.551 ± 0.003 | 0.654 ± 0.005 |
+| two-stage model, 35% graph network | 0.676 ± 0.006 | 0.872 ± 0.032 | 0.551 ± 0.005 | 0.648 ± 0.005 |
+| two-stage model, 50% graph network | 0.664 ± 0.008 | 0.869 ± 0.025 | 0.538 ± 0.001 | 0.640 ± 0.003 |

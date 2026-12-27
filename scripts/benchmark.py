@@ -13,6 +13,8 @@ model is the one with the highest mean validation F1, decided before any test sc
 Usage: python -m scripts.benchmark            # validation scores only
        python -m scripts.benchmark --test     # also the test scores; run once, at the end
        python -m scripts.benchmark --test --no-currency   # ablation, made after the test run
+       python -m scripts.benchmark --test --name LI-Small --cache cache/benchmark_li \\
+              --out results/benchmark_li.jsonl     # second data set, same settings, scored once
 """
 import argparse
 import json
@@ -26,7 +28,8 @@ from sklearn.metrics import average_precision_score, precision_recall_curve
 
 from fraudgraph.data import LAST_DAY, load
 from fraudgraph.features import build
-from fraudgraph.windows import pattern_features, raw_features, risk_features, window_features
+from fraudgraph.windows import (pattern_features, raw_features, risk_features, window_blocks,
+                                window_features)
 
 # Chosen on validation days (see results/benchmark_tuning.json).
 PARAMS = dict(objective="binary:logistic", eval_metric="aucpr", tree_method="hist", max_depth=8,
@@ -55,6 +58,16 @@ def without_currency_habit(F, df_head):
                                 if "same_currency" not in c and "currency_n" not in c
                                 and c not in ("cur_paid", "cur_recv")])
     return out
+
+
+def save_windows(path, df, train):
+    out, width = None, 0
+    for k, (block, _) in enumerate(window_blocks(df, train)):
+        width = block.shape[1]
+        if out is None:
+            out = np.lib.format.open_memmap(path, "w+", np.float32, (len(df), 4 * width))
+        out[:, k * width:(k + 1) * width] = block
+    out.flush()
 
 
 def rows(parts, idx):
@@ -117,6 +130,7 @@ def scores(y, s, threshold):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/ibm")
+    ap.add_argument("--name", default="HI-Small", choices=["HI-Small", "LI-Small"])
     ap.add_argument("--cache", default="cache/benchmark")
     ap.add_argument("--out", default="results/benchmark.jsonl")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
@@ -127,20 +141,21 @@ def main():
     cache = Path(args.cache)
     cache.mkdir(parents=True, exist_ok=True)
     if not (cache / "rows.parquet").exists():
-        df = load(args.data, last_day=99)
+        df = load(args.data, last_day=99, name=args.name)
         train = np.arange(len(df)) < int(0.6 * len(df))
         np.save(cache / "first.npy", build(df)[0].to_numpy(np.float32))
-        np.save(cache / "windows.npy", window_features(df, train)[0])
+        save_windows(cache / "windows.npy", df, train)
         np.save(cache / "patterns.npy", pattern_features(df)[0])
         np.save(cache / "raw.npy", raw_features(df)[0])
         df[["src", "dst", "minute", "day", "y", "pattern"]].to_parquet(cache / "rows.parquet")
+        del df
     df = pd.read_parquet(cache / "rows.parquet")
     y, n = df["y"].to_numpy(), len(df)
     a, b = int(0.6 * n), int(0.8 * n)
     F = {k: np.load(cache / f"{k}.npy", mmap_mode="r") for k in ("first", "windows", "patterns", "raw")}
     models, tag = ("first", "windows", "risk"), ""
     if args.no_currency:
-        F = without_currency_habit(F, load(args.data, last_day=99).head(1000))
+        F = without_currency_habit(F, load(args.data, last_day=99, name=args.name).head(1000))
         models, tag = ("windows", "risk"), "_no_currency"
     evals = {"validation": np.arange(n) < b}
     evals["validation"][:a] = False

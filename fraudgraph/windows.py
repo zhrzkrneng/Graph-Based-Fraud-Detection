@@ -187,8 +187,8 @@ def _views(df):
     return src, dst, df["minute"].to_numpy(), index(src, n), index(dst, n)
 
 
-def window_features(df, train):
-    """Activity of payer and payee, as payer and as payee, in four look-back windows."""
+def window_blocks(df, train):
+    """Yield the window features in four blocks, to keep memory use low on large data."""
     src, dst, t, out, inn = _views(df)
     la = np.log(np.maximum(df["amt_paid"].to_numpy(), 0.01))
     med = pd.Series(la[train]).groupby(df["cur_paid"].to_numpy()[train]).median()
@@ -196,12 +196,16 @@ def window_features(df, train):
     ach, cur = (df["format"] == "ACH").to_numpy(), pd.factorize(df["cur_paid"])[0]
     to_bank, from_bank = df["to_bank"].to_numpy(), df["from_bank"].to_numpy()
     w = np.array(list(WINDOWS.values()))
-    parts, names = [], []
     for role, node in (("src", src), ("dst", dst)):
         for d, (ptr, order), other, bank in (("out", out, dst, to_bank), ("in", inn, src, from_bank)):
-            parts.append(_scan(ptr, order, node, t, other, bank, la, ach, cur, w))
-            names += [f"{role}_{d}_{k}_{s}" for k in WINDOWS for s in STATS]
-    return np.hstack(parts), names
+            yield (_scan(ptr, order, node, t, other, bank, la, ach, cur, w),
+                   [f"{role}_{d}_{k}_{s}" for k in WINDOWS for s in STATS])
+
+
+def window_features(df, train):
+    """Activity of payer and payee, as payer and as payee, in four look-back windows."""
+    parts, names = zip(*window_blocks(df, train))
+    return np.hstack(parts), sum(names, [])
 
 
 def pattern_features(df, windows=(1440, 5760)):
