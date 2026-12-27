@@ -13,7 +13,7 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
 - **Benchmark:** with stronger past-only features the same boosting model reaches a test F1 of
   0.763 ± 0.006 on the split of the AML paper, which reports 0.632. Part of this comes from a
   probable simulator shortcut; without it the score is 0.718 ± 0.009. With the same settings the
-  model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.283.
+  model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.273.
 - **Group features and a graph attention network added nothing** to that model on validation days.
 
 Scores are PR-AUC unless F1 is named, mean ± standard deviation over seeds. They come from
@@ -131,13 +131,15 @@ seeds).
 | Model | Test F1 |
 |---|---|
 | Our graph features from section 1 | 0.227 ± 0.008 |
-| Graph feature preprocessor, best version (Altman et al.) | 0.283 ± 0.008 |
+| XGBoost + graph feature preprocessor (Altman et al.) | 0.273 ± 0.003 |
+| Graph feature preprocessor, best version ([Blanuša et al., 2024](https://arxiv.org/abs/2402.08593)) | 0.283 ± 0.008 |
 | MultiGNN, best version (Egressy et al.) | 0.331 ± 0.026 |
 | **Ours, two-stage, without currency habits** | **0.386 ± 0.023** |
 | **Ours, two-stage** | **0.418 ± 0.006** |
 | ExSTraQt (offline) | 0.427 ± 0.004 |
 
-Published scores are as quoted in Table 2 of [Tariq and Hassani (2026)](https://arxiv.org/abs/2604.02899).
+Published scores are as quoted in Table 2 of [Tariq and Hassani (2026)](https://arxiv.org/abs/2604.02899),
+except that of Altman et al., which is from their own Table 2.
 The order of the models is the same as on HI-Small. Here too the last days are easier: without the
 223 test transactions after 10 September, the two-stage model scores 0.301 ± 0.004.
 
