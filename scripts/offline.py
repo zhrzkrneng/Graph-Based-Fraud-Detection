@@ -19,6 +19,8 @@ Usage: python -m scripts.offline --seeds 0 1 2 --out results/offline_selection.j
 import argparse
 import json
 import time
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +31,47 @@ from fraudgraph.windows import risk_features
 from scripts import benchmark as B
 
 MODELS = ("offline windows", "offline risk", "offline two")
+
+
+PAST = ("first", "windows", "patterns", "raw")
+COLUMNS = ["src", "dst", "minute", "amt_paid", "cur_paid", "format", "from_bank"]
+
+
+def apart(step, *args):
+    """Run one step in a fresh process, so that all its memory is returned when it ends."""
+    with ProcessPoolExecutor(1, mp_context=get_context("spawn")) as pool:
+        return pool.submit(step, *args).result()
+
+
+def open_parts(paths, n):
+    return [np.load(p, mmap_mode="r")[:n] for p in paths]
+
+
+def save_features(cache, df, train, cuts):
+    W = np.lib.format.open_memmap(cache / "later.npy", "w+", np.float32, (len(df), N_WINDOW))
+    later_windows(df, train, cuts, W)
+    W.flush()
+    del W
+    np.save(cache / "shape.npy", shape_features(df, train, cuts))
+
+
+def save_risk(path, df, train, s, cuts):
+    past = risk_features(df, s)
+    later = later_risk_features(df, train, s, cuts)
+    k = past.shape[1]
+    out = np.lib.format.open_memmap(path, "w+", np.float32, (len(df), k + later.shape[1]))
+    out[:, :k], out[:, k:] = past, later
+    out.flush()
+
+
+def first_stage(paths, y, payer, a, seed):
+    return B.first_stage(open_parts(paths, len(y)), y, payer, a, seed, 4)
+
+
+def fit_predict(paths, y, a, b, seed):
+    parts = open_parts(paths, len(y))
+    m, trees = B.fit(parts, y, a, b, seed, 4)
+    return B.predict(m, parts, np.arange(a, len(y)), trees), trees
 
 
 def main():
@@ -51,26 +94,18 @@ def main():
     n, y, train = len(df), df["y"].to_numpy(), np.arange(len(df)) < a
     if not (cache / "shape.npy").exists():
         t0 = time.time()
-        W = np.lib.format.open_memmap(cache / "later.npy", "w+", np.float32, (n, N_WINDOW))
-        later_windows(df, train, cuts, W)
-        W.flush()
-        del W
-        np.save(cache / "shape.npy", shape_features(df, train, cuts))
+        apart(save_features, cache, df, train, cuts)
         print("features", round(time.time() - t0), "s", flush=True)
-    past = [np.load(f"{args.benchmark}/{k}.npy", mmap_mode="r")[:n]
-            for k in ("first", "windows", "patterns", "raw")]
-    base = past + [np.load(cache / f"{k}.npy", mmap_mode="r") for k in ("later", "shape")]
+    base = [Path(args.benchmark) / f"{k}.npy" for k in PAST] + [cache / "later.npy", cache / "shape.npy"]
     evals = {"validation": (np.arange(n) >= a) & (np.arange(n) < b)}
     if args.test:
         evals["test"] = np.arange(n) >= b
         evals["test, without days after the 10th"] = evals["test"] & (df["day"] <= LAST_DAY).to_numpy()
-    after, payer = np.arange(a, n), df["src"].to_numpy()
-    df = df[["src", "dst", "minute", "amt_paid", "cur_paid", "format", "from_bank"]]
+    payer, df = df["src"].to_numpy(), df[COLUMNS]
 
     def with_risk(s):
-        np.save(cache / "risk.npy", np.hstack([risk_features(df, s),
-                                               later_risk_features(df, train, s, cuts)]))
-        return base + [np.load(cache / "risk.npy", mmap_mode="r")]
+        apart(save_risk, cache / "risk.npy", df, train, s, cuts)
+        return base + [cache / "risk.npy"]
 
     for seed in args.seeds:
         s1 = None
@@ -80,15 +115,14 @@ def main():
             t0, parts = time.time(), base
             if name != "offline windows":
                 if s1 is None:
-                    s1 = B.first_stage(base, y, payer, a, seed, 4)
+                    s1 = apart(first_stage, base, y, payer, a, seed)
                 parts = with_risk(s1)
                 if name == "offline two":
-                    parts = with_risk(B.first_stage(parts, y, payer, a, 50 + seed, 4))
+                    parts = with_risk(apart(first_stage, parts, y, payer, a, 50 + seed))
             if name not in args.models:
                 continue
-            m, trees = B.fit(parts, y, a, b, seed, 4)
             s = np.zeros(n, np.float32)
-            s[after] = B.predict(m, parts, after, trees)
+            s[a:], trees = apart(fit_predict, parts, y, a, b, seed)
             np.save(cache / f"{name.replace(' ', '_')}_{seed}.npy", s[a:])
             th = B.best_threshold(y[a:b], s[a:b])
             for part, k in evals.items():

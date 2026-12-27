@@ -19,6 +19,9 @@ BENCH = {"first": "Graph features of the main experiments",
          "risk": "+ risk of earlier transactions (two-stage)",
          "windows_no_currency": "Time windows etc., without currency habits",
          "risk_no_currency": "Two-stage, without currency habits"}
+OFFLINE = {"offline windows": "Offline: later windows, patterns and groups",
+           "offline risk": "+ risk of earlier and later transactions",
+           "offline two": "+ second round of risk"}
 BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e7e7e7"
 RES = Path("results")
 
@@ -150,6 +153,13 @@ def main():
                  for m in ("f1", "precision", "recall", "pr_auc")]
         add("Group features and graph network, HI-Small validation days only",
             pd.concat(parts, axis=1))
+    sel, off = read("offline_selection.jsonl"), read("offline.jsonl")
+    if len(sel) and len(off):
+        runs = [("Offline version, HI-Small validation days only (selection)", sel)]
+        runs += [(f"Offline version, {name}", d) for name, d in off.groupby("data")]
+        for title, d in runs:
+            for metric in ("f1", "precision", "recall", "pr_auc"):
+                add(f"{title}: {metric}", table(d, metric, "part", OFFLINE))
     (RES / "tables.md").write_text("\n".join(out))
     figures(ibm, ieee, split)
     print("\n".join(out))
