@@ -21,7 +21,14 @@ def mirror(df):
 
 def by_part(df, cuts, make):
     """Stack make(rows up to the end of the part)[rows of the part] over the parts."""
-    return np.vstack([make(df.iloc[:hi])[lo:hi] for lo, hi in zip(cuts[:-1], cuts[1:])])
+    out = None
+    for lo, hi in zip(cuts[:-1], cuts[1:]):
+        F = make(df.iloc[:hi])
+        if out is None:
+            out = np.empty((cuts[-1], F.shape[1]), np.float32)
+        out[lo:hi] = F[lo:hi]
+        del F
+    return out
 
 
 def later_windows(df, train, cuts, out):
