@@ -12,7 +12,9 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
 - **GraphSAGE did not beat hand-made graph features** in gradient boosting (0.284 against 0.451).
 - **Benchmark:** with stronger past-only features the same boosting model reaches a test F1 of
   0.763 ± 0.006 on the split of the AML paper, which reports 0.632. Part of this comes from a
-  probable simulator shortcut; without it the score is 0.718 ± 0.009.
+  probable simulator shortcut; without it the score is 0.718 ± 0.009. With the same settings the
+  model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.283.
+- **Group features and a graph attention network added nothing** to that model on validation days.
 
 Scores are PR-AUC unless F1 is named, mean ± standard deviation over seeds. They come from
 [`results/tables.md`](results/tables.md), which is generated from the raw runs in `results/*.jsonl`.
@@ -77,6 +79,10 @@ the laundering class. Our rows are means over five seeds.
 | **Ours, two-stage** | **0.763 ± 0.006** |
 | ExSTraQt ([Tariq and Hassani, 2026](https://arxiv.org/abs/2604.02899)) | 0.789 ± 0.002 |
 
+ExSTraQt solves an easier, offline task: in its public code the graph features of a transaction
+are built from the whole data part it belongs to, including later transactions. Our features see
+only earlier ones, as they would at the moment of payment.
+
 The published scores are copied from the papers, not rerun. FraudGT is left out because it uses
 different split ratios (0.764 ± 0.015, as quoted by Tariq and Hassani).
 
@@ -116,6 +122,25 @@ that belongs to a named pattern, and 98% once the two accounts have four or more
 transactions. It finds under 1% of the 36% that belongs to no pattern. A model that caught every
 pattern transaction and nothing else would reach an F1 of 0.780 (`results/missed.json`).
 
+### 6. Does the model hold on a second data set (LI-Small)?
+LI-Small has a lower share of laundering (3,565 of 6.9 million transactions). It was first opened
+after all features and settings were fixed. Its training and validation parts were used only to fit
+the model, stop training and set the threshold, and its test part was scored once per model (five
+seeds).
+
+| Model | Test F1 |
+|---|---|
+| Our graph features from section 1 | 0.227 ± 0.008 |
+| Graph feature preprocessor, best version (Altman et al.) | 0.283 ± 0.008 |
+| MultiGNN, best version (Egressy et al.) | 0.331 ± 0.026 |
+| **Ours, two-stage, without currency habits** | **0.386 ± 0.023** |
+| **Ours, two-stage** | **0.418 ± 0.006** |
+| ExSTraQt (offline) | 0.427 ± 0.004 |
+
+Published scores are as quoted in Table 2 of [Tariq and Hassani (2026)](https://arxiv.org/abs/2604.02899).
+The order of the models is the same as on HI-Small. Here too the last days are easier: without the
+223 test transactions after 10 September, the two-stage model scores 0.301 ± 0.004.
+
 ## Method
 | Part | What it does |
 |---|---|
@@ -125,14 +150,16 @@ pattern transaction and nothing else would reach an F1 of 0.780 (`results/missed
 | Autoencoder | Reconstruction error of the features, trained without labels |
 | Graph autoencoder | Reconstruction error of edges and their features, inspired by DOMINANT (Ding et al., *Deep Anomaly Detection on Attributed Networks*, SDM 2019) |
 | Fusion | XGBoost on graph features, anomaly errors and graph embeddings |
-| Two-stage model | XGBoost on windowed and flow-pattern features plus first-stage risk (section 4 only) |
+| Two-stage model | XGBoost on windowed and flow-pattern features plus first-stage risk (sections 4 to 6) |
+| Group features | Size, shape, money flow and risk of the transactions within two steps of both accounts, money trails, and risky groups that grow over time (section 5) |
+| Graph attention network | Two attention layers in PyTorch; each transaction reads the latest earlier transactions of its two accounts (section 5) |
 
 Settings were chosen on validation days only. In the scarce-label runs, validation labels are
 equally scarce.
 
 ## Data
 **[IBM Transactions for Anti Money Laundering](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml)**,
-HI-Small (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
+HI-Small, and LI-Small in section 6 (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
 **fully synthetic**. Days 11-18 are removed: they hold about 1,100 transactions of which more than
 half are laundering, against about 0.1% before, so keeping them would inflate every score.
 
@@ -165,7 +192,9 @@ scores. Neither data set is redistributed here.
   again. The test period had therefore been scored once before; no setting was changed.
 - The stronger features of section 4 were not run on IEEE-CIS, with scarce labels or on unseen
   patterns, so sections 1 to 3 describe the first feature set only.
-- On validation days, the two-stage prototype missed almost all laundering that belongs to none of
+- Section 5 tried one graph network design with little tuning. It does not show that no graph
+  network could help.
+- On validation days, the two-stage model missed almost all laundering that belongs to none of
   the eight patterns, which is about a third of the cases.
 - The account-overlap and per-day analyses were made after seeing the main results.
 
@@ -174,6 +203,8 @@ scores. Neither data set is redistributed here.
 pip install -r requirements.txt
 kaggle datasets download ealtman2019/ibm-transactions-for-anti-money-laundering-aml -f HI-Small_Trans.csv -p data/ibm
 kaggle datasets download ealtman2019/ibm-transactions-for-anti-money-laundering-aml -f HI-Small_Patterns.txt -p data/ibm
+kaggle datasets download ealtman2019/ibm-transactions-for-anti-money-laundering-aml -f LI-Small_Trans.csv -p data/ibm
+kaggle datasets download ealtman2019/ibm-transactions-for-anti-money-laundering-aml -f LI-Small_Patterns.txt -p data/ibm
 kaggle competitions download ieee-fraud-detection -f train_transaction.csv -p data/ieee   # accept the rules on Kaggle first
 kaggle competitions download ieee-fraud-detection -f train_identity.csv -p data/ieee
 python -m pytest -q
@@ -187,8 +218,13 @@ python -m scripts.check_sage        # GraphSAGE day by day
 python -m scripts.benchmark --test  # section 4
 python -m scripts.benchmark --test --no-currency
 python -m scripts.currency_rule
+python -m scripts.extensions        # section 5, validation days only
+python -m scripts.missed
+LI="--name LI-Small --cache cache/benchmark_li --out results/benchmark_li.jsonl"
+python -m scripts.benchmark --test $LI                 # section 6
+python -m scripts.benchmark --test --no-currency $LI
 python -m scripts.report            # tables and figures
 ```
 Finished runs are skipped, so delete the files in `results/` to start again. Unzip the downloads
 if Kaggle delivers them as `.zip`. Everything ran on a 4-core CPU with 16 GB of memory in about
-six and a half hours; no GPU or paid service is needed.
+ten hours; no GPU or paid service is needed.
