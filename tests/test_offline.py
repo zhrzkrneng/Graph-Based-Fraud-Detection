@@ -56,3 +56,15 @@ def test_two_sided_group_matches_brute_force():
         assert F[i, names.index("group_all_2d_edges")] == two.sum()
         np.testing.assert_allclose(Z[i, risk_names.index("group_all_2d_risk_total")],
                                    s[two].sum(), rtol=1e-4)
+
+
+def test_rows_kept_on_disk_give_the_same_model(tmp_path):
+    from scripts import benchmark as B
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(6000, 5)).astype(np.float32)
+    y = (X[:, 0] + rng.normal(size=6000) > 2).astype(int)
+    scores = []
+    for path in (None, tmp_path / "rows.npy"):
+        m, trees = B.fit([X[:, :2], X[:, 2:]], y, 3600, 4800, 0, 2, path)
+        scores.append(B.predict(m, [X], np.arange(4800, 6000), trees))
+    assert np.array_equal(*scores)

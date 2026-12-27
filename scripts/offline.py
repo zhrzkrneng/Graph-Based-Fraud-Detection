@@ -68,9 +68,10 @@ def first_stage(paths, y, payer, a, seed):
     return B.first_stage(open_parts(paths, len(y)), y, payer, a, seed, 4)
 
 
-def fit_predict(paths, y, a, b, seed):
+def fit_predict(paths, y, a, b, seed, path):
     parts = open_parts(paths, len(y))
-    m, trees = B.fit(parts, y, a, b, seed, 4)
+    m, trees = B.fit(parts, y, a, b, seed, 4, path)
+    path.unlink()
     return B.predict(m, parts, np.arange(a, len(y)), trees), trees
 
 
@@ -87,7 +88,7 @@ def main():
     args = ap.parse_args()
     cache = Path(args.cache) / f"{args.name}{'_test' if args.test else ''}"
     cache.mkdir(parents=True, exist_ok=True)
-    df = load(args.data, last_day=99, name=args.name)
+    df = apart(load, args.data, 99, args.name)
     a, b = int(0.6 * len(df)), int(0.8 * len(df))
     cuts = (0, a, b, len(df)) if args.test else (0, a, b)
     df = df.iloc[:cuts[-1]].copy()
@@ -122,7 +123,7 @@ def main():
             if name not in args.models:
                 continue
             s = np.zeros(n, np.float32)
-            s[a:], trees = apart(fit_predict, parts, y, a, b, seed)
+            s[a:], trees = apart(fit_predict, parts, y, a, b, seed, cache / "rows.npy")
             np.save(cache / f"{name.replace(' ', '_')}_{seed}.npy", s[a:])
             th = B.best_threshold(y[a:b], s[a:b])
             for part, k in evals.items():
