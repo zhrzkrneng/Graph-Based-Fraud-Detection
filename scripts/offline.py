@@ -9,9 +9,10 @@ Models, each adding to the previous one:
   offline two      + a second round: risk scores of the previous model instead of the first stage
 
 Without --test the rows of the test part are cut off before anything is computed. The model that is
-reported is the one with the highest mean validation F1, fixed before any test score is read.
+reported is the one with the highest mean validation F1, fixed before any test score is read:
+"offline risk" (results/offline_selection.jsonl).
 
-Usage: python -m scripts.offline --seeds 0 1 2             # choose on validation days
+Usage: python -m scripts.offline --seeds 0 1 2 --out results/offline_selection.jsonl
        python -m scripts.offline --test --models "offline risk"
        (add --name LI-Small --benchmark cache/benchmark_li for the second data set)
 """
@@ -64,9 +65,12 @@ def main():
         evals["test"] = np.arange(n) >= b
         evals["test, without days after the 10th"] = evals["test"] & (df["day"] <= LAST_DAY).to_numpy()
     after, payer = np.arange(a, n), df["src"].to_numpy()
+    df = df[["src", "dst", "minute", "amt_paid", "cur_paid", "format", "from_bank"]]
 
     def with_risk(s):
-        return base + [risk_features(df, s), later_risk_features(df, train, s, cuts)]
+        np.save(cache / "risk.npy", np.hstack([risk_features(df, s),
+                                               later_risk_features(df, train, s, cuts)]))
+        return base + [np.load(cache / "risk.npy", mmap_mode="r")]
 
     for seed in args.seeds:
         s1 = None
