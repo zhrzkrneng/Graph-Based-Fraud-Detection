@@ -257,3 +257,27 @@
 | model                                    | validation    | test          | test, without days after the 10th   |
 |:-----------------------------------------|:--------------|:--------------|:------------------------------------|
 | + risk of earlier and later transactions | 0.668 ± 0.006 | 0.786 ± 0.004 | 0.650 ± 0.002                       |
+
+## Offline version, LI-Small: f1
+
+| model                                    | validation    | test          | test, without days after the 10th   |
+|:-----------------------------------------|:--------------|:--------------|:------------------------------------|
+| + risk of earlier and later transactions | 0.360 ± 0.005 | 0.456 ± 0.004 | 0.336 ± 0.005                       |
+
+## Offline version, LI-Small: precision
+
+| model                                    | validation    | test          | test, without days after the 10th   |
+|:-----------------------------------------|:--------------|:--------------|:------------------------------------|
+| + risk of earlier and later transactions | 0.753 ± 0.075 | 0.761 ± 0.052 | 0.680 ± 0.067                       |
+
+## Offline version, LI-Small: recall
+
+| model                                    | validation    | test          | test, without days after the 10th   |
+|:-----------------------------------------|:--------------|:--------------|:------------------------------------|
+| + risk of earlier and later transactions | 0.238 ± 0.010 | 0.326 ± 0.009 | 0.224 ± 0.010                       |
+
+## Offline version, LI-Small: pr_auc
+
+| model                                    | validation    | test          | test, without days after the 10th   |
+|:-----------------------------------------|:--------------|:--------------|:------------------------------------|
+| + risk of earlier and later transactions | 0.320 ± 0.005 | 0.412 ± 0.004 | 0.299 ± 0.006                       |
