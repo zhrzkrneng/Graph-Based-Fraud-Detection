@@ -13,8 +13,11 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
 - **Benchmark:** with stronger past-only features the same boosting model reaches a test F1 of
   0.763 ± 0.006 on the split of the AML paper, which reports 0.632. Part of this comes from a
   probable simulator shortcut; without it the score is 0.718 ± 0.009. With the same settings the
-  model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.283.
+  model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.273.
 - **Group features and a graph attention network added nothing** to that model on validation days.
+- **Offline version:** if transactions may also see later ones, as in ExSTraQt, the test F1 is
+  0.791 ± 0.003 on HI-Small (ExSTraQt: 0.789 ± 0.002, a tie) and 0.456 ± 0.004 on LI-Small
+  (0.427 ± 0.004). It can review past payments but not stop one, so it is a side experiment.
 
 Scores are PR-AUC unless F1 is named, mean ± standard deviation over seeds. They come from
 [`results/tables.md`](results/tables.md), which is generated from the raw runs in `results/*.jsonl`.
@@ -131,26 +134,61 @@ seeds).
 | Model | Test F1 |
 |---|---|
 | Our graph features from section 1 | 0.227 ± 0.008 |
-| Graph feature preprocessor, best version (Altman et al.) | 0.283 ± 0.008 |
+| XGBoost + graph feature preprocessor (Altman et al.) | 0.273 ± 0.003 |
+| Graph feature preprocessor, best version ([Blanuša et al., 2024](https://arxiv.org/abs/2402.08593)) | 0.283 ± 0.008 |
 | MultiGNN, best version (Egressy et al.) | 0.331 ± 0.026 |
 | **Ours, two-stage, without currency habits** | **0.386 ± 0.023** |
 | **Ours, two-stage** | **0.418 ± 0.006** |
 | ExSTraQt (offline) | 0.427 ± 0.004 |
 
-Published scores are as quoted in Table 2 of [Tariq and Hassani (2026)](https://arxiv.org/abs/2604.02899).
+Published scores are as quoted in Table 2 of [Tariq and Hassani (2026)](https://arxiv.org/abs/2604.02899),
+except that of Altman et al., which is from their own Table 2.
 The order of the models is the same as on HI-Small. Here too the last days are easier: without the
 223 test transactions after 10 September, the two-stage model scores 0.301 ± 0.004.
+
+### 7. Offline version: what if later transactions are visible?
+ExSTraQt builds its features from the whole data part, so comparing it with a past-only model is
+not like for like. This version of the two-stage model may look both ways: time windows, flow
+patterns, groups and first-stage risk are also computed over later transactions. Each part
+(training, validation, test) sees nothing after its own end, and labels outside training are never
+used as features. **It is not usable at the moment of payment;** the model of section 4 stays the
+main one.
+
+The version was chosen on HI-Small validation days (three seeds) and committed before it was scored
+on a test part:
+
+| Model | Validation F1 | Validation PR-AUC |
+|---|---|---|
+| Past-only two-stage model | 0.684 ± 0.006 | 0.657 ± 0.006 |
+| Offline: later windows, patterns and groups | 0.682 ± 0.005 | 0.661 ± 0.002 |
+| **+ risk of earlier and later transactions** | **0.699 ± 0.001** | **0.671 ± 0.005** |
+| + second round of risk | 0.691 ± 0.006 | 0.664 ± 0.007 |
+
+| Test F1 (five seeds) | HI-Small | LI-Small |
+|---|---|---|
+| Ours, past only | 0.763 ± 0.006 | 0.418 ± 0.006 |
+| ExSTraQt (offline) | 0.789 ± 0.002 | 0.427 ± 0.004 |
+| **Ours, offline** | **0.791 ± 0.003** | **0.456 ± 0.004** |
+| Ours, offline, without days after 10 September | 0.681 ± 0.003 | 0.336 ± 0.005 |
+
+- On HI-Small the two offline methods are level: the difference is smaller than the spread.
+- On LI-Small ours is ahead. On its validation days, however, the offline version is no better than
+  the past-only one (0.360 ± 0.005 against 0.361 ± 0.008), so the size of this gain is uncertain.
+- Seeing later transactions raised the test F1 in all five seeds on both data sets.
+- ExSTraQt was not rerun: the comparison uses its published scores. Both test parts had been scored
+  before by the past-only models. The currency shortcut of section 4 was not removed here.
 
 ## Method
 | Part | What it does |
 |---|---|
-| Features | Transaction, then account history, then graph (degrees, pair history, PageRank and similar). All use strictly earlier transactions; tests compare them with brute force and check that changing the future does not change the past. |
+| Features | Transaction, then account history, then graph (degrees, pair history, PageRank and similar). All use strictly earlier transactions, except in section 7; tests compare them with brute force and check that changing the future does not change the past. |
 | [XGBoost](https://arxiv.org/abs/1603.02754) | Baseline, early stopping on validation days |
 | [GraphSAGE](https://arxiv.org/abs/1706.02216) | Own sparse PyTorch version on daily snapshots, classifying transactions |
 | Autoencoder | Reconstruction error of the features, trained without labels |
 | Graph autoencoder | Reconstruction error of edges and their features, inspired by DOMINANT (Ding et al., *Deep Anomaly Detection on Attributed Networks*, SDM 2019) |
 | Fusion | XGBoost on graph features, anomaly errors and graph embeddings |
 | Two-stage model | XGBoost on windowed and flow-pattern features plus first-stage risk (sections 4 to 6) |
+| Offline version | The two-stage model with windows, patterns, groups and risk over later transactions as well (section 7) |
 | Group features | Size, shape, money flow and risk of the transactions within two steps of both accounts, money trails, and risky groups that grow over time (section 5) |
 | Graph attention network | Two attention layers in PyTorch; each transaction reads the latest earlier transactions of its two accounts (section 5) |
 
@@ -192,6 +230,7 @@ scores. Neither data set is redistributed here.
   again. The test period had therefore been scored once before; no setting was changed.
 - The stronger features of section 4 were not run on IEEE-CIS, with scarce labels or on unseen
   patterns, so sections 1 to 3 describe the first feature set only.
+- The offline version of section 7 needs later transactions, so its scores do not describe live use.
 - Section 5 tried one graph network design with little tuning. It does not show that no graph
   network could help.
 - On validation days, the two-stage model missed almost all laundering that belongs to none of
@@ -223,8 +262,12 @@ python -m scripts.missed
 LI="--name LI-Small --cache cache/benchmark_li --out results/benchmark_li.jsonl"
 python -m scripts.benchmark --test $LI                 # section 6
 python -m scripts.benchmark --test --no-currency $LI
+python -m scripts.offline --seeds 0 1 2 --out results/offline_selection.jsonl   # section 7
+python -m scripts.offline --test --models "offline risk"
+python -m scripts.offline --test --models "offline risk" --name LI-Small --benchmark cache/benchmark_li
 python -m scripts.report            # tables and figures
 ```
-Finished runs are skipped, so delete the files in `results/` to start again. Unzip the downloads
+Some scripts skip finished runs and others append to them, so delete the files in `results/` to
+start again. Unzip the downloads
 if Kaggle delivers them as `.zip`. Everything ran on a 4-core CPU with 16 GB of memory in about
-ten hours; no GPU or paid service is needed.
+fifteen hours; no GPU or paid service is needed.

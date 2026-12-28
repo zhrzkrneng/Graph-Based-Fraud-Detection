@@ -70,8 +70,11 @@ def save_windows(path, df, train):
     out.flush()
 
 
-def rows(parts, idx):
-    X = np.empty((len(idx), sum(p.shape[1] for p in parts)), np.float32)
+def rows(parts, idx, path=None):
+    """The requested rows of all parts, in memory or, with a path, in a file on disk."""
+    shape = (len(idx), sum(p.shape[1] for p in parts))
+    X = (np.empty(shape, np.float32) if path is None
+         else np.lib.format.open_memmap(path, "w+", np.float32, shape))
     j = 0
     for p in parts:
         for i in range(0, len(idx), CHUNK):
@@ -86,13 +89,14 @@ def predict(model, parts, idx, trees):
                            for i in range(0, len(idx), CHUNK)])
 
 
-def fit(parts, y, a, b, seed, threads):
-    """Boosting on a sample of normal rows; early stopping on validation rows."""
+def fit(parts, y, a, b, seed, threads, path=None):
+    """Boosting on a sample of normal rows; early stopping on validation rows.
+    With a path, the sampled rows are kept in that file instead of in memory."""
     u = np.random.default_rng(seed).random(len(y))
     tr = np.flatnonzero((y[:a] == 1) | (u[:a] < KEEP_NEG))
     va = a + np.flatnonzero((y[a:b] == 1) | (u[a:b] < KEEP_NEG_VAL))
-    d = xgb.QuantileDMatrix(rows(parts, tr), y[tr], max_bin=PARAMS["max_bin"])
-    v = xgb.QuantileDMatrix(rows(parts, va), y[va], ref=d, max_bin=PARAMS["max_bin"],
+    d = xgb.QuantileDMatrix(rows(parts, tr, path), y[tr], max_bin=PARAMS["max_bin"])
+    v = xgb.QuantileDMatrix(rows(parts, va, path), y[va], ref=d, max_bin=PARAMS["max_bin"],
                             weight=np.where(y[va] == 1, 1, 1 / KEEP_NEG_VAL))
     m = xgb.train({**PARAMS, "seed": seed, "nthread": threads}, d, 1200, evals=[(v, "val")],
                   early_stopping_rounds=60, verbose_eval=False)
