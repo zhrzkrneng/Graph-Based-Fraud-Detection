@@ -1,0 +1,30 @@
+{
+ "HI-Small": {
+  "named pattern": {
+   "payments": 3046,
+   "ach": 1.0,
+   "new_currency": 0.510505581089954,
+   "caught_by_rule": 1555
+  },
+  "no pattern": {
+   "payments": 1833,
+   "ach": 0.6252045826513911,
+   "new_currency": 0.0,
+   "caught_by_rule": 0
+  }
+ },
+ "LI-Small": {
+  "named pattern": {
+   "payments": 990,
+   "ach": 1.0,
+   "new_currency": 0.40505050505050505,
+   "caught_by_rule": 401
+  },
+  "no pattern": {
+   "payments": 2374,
+   "ach": 0.6036225779275485,
+   "new_currency": 0.0,
+   "caught_by_rule": 0
+  }
+ }
+}

@@ -1,5 +1,6 @@
 """Turn the raw runs in results/*.jsonl into results/tables.md and results/figures/*.png.
 Cells are mean ± standard deviation over seeds."""
+import json
 from pathlib import Path
 
 import matplotlib
@@ -160,6 +161,18 @@ def main():
         for title, d in runs:
             for metric in ("f1", "precision", "recall", "pr_auc"):
                 add(f"{title}: {metric}", table(d, metric, "part", OFFLINE))
+    if (RES / "shortcut.json").exists():
+        rows = []
+        for name, r in json.loads((RES / "shortcut.json").read_text()).items():
+            for rule, parts in r["rules"].items():
+                for part, s in parts.items():
+                    ci = [f"{lo:.3f} to {hi:.3f}" for lo, hi in
+                          (s[k] for k in ("precision_95", "f1_95") if k in s)] or ["", ""]
+                    rows.append([name, rule, part, s["flagged"], s["hits"], s["laundering"],
+                                 *(f"{s[k]:.3f}" for k in ("precision", "recall", "f1")), *ci])
+        add("Currency rule and its controls on four versions of IBM AML", pd.DataFrame(rows, columns=[
+            "data", "rule", "part", "flagged", "hits", "laundering", "precision", "recall", "f1",
+            "precision, 95% interval", "f1, 95% interval"]).set_index("data"))
     (RES / "tables.md").write_text("\n".join(out))
     figures(ibm, ieee, split)
     print("\n".join(out))
