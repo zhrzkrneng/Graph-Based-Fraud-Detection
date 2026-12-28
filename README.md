@@ -15,6 +15,8 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
   probable simulator shortcut; without it the score is 0.718 ± 0.009. With the same settings the
   model scores 0.418 ± 0.006 on a second data set, LI-Small, where the AML paper's best is 0.273.
 - **Group features and a graph attention network added nothing** to that model on validation days.
+- **A simulator shortcut:** one rule without learning, on currency and payment type, has a precision
+  of 0.88 to 0.90 on all four versions of the IBM data tested, so scores on it need care.
 - **Offline version:** if transactions may also see later ones, as in ExSTraQt, the test F1 is
   0.791 ± 0.003 on HI-Small (ExSTraQt: 0.789 ± 0.002, a tie) and 0.456 ± 0.004 on LI-Small
   (0.427 ± 0.004). It can review past payments but not stop one, so it is a side experiment.
@@ -178,6 +180,39 @@ on a test part:
 - ExSTraQt was not rerun: the comparison uses its published scores. Both test parts had been scored
   before by the past-only models. The currency shortcut of section 4 was not removed here.
 
+### 8. The currency shortcut is in every version tested
+Section 4 found that one rule without learning catches much of the laundering on HI-Small: *an ACH
+payment by an account that has paid before, but never in this currency*. The rule and its controls
+were committed before the two Medium versions were downloaded, and nothing was changed afterwards.
+LI-Small had been used in section 6, but the rule had not been scored on it.
+
+| Test part (last 20%) | HI-Small | LI-Small | HI-Medium | LI-Medium |
+|---|---|---|---|---|
+| Laundering among all ACH payments | 0.012 | 0.004 | 0.012 | 0.004 |
+| **Laundering among flagged payments (precision)** | **0.900** | **0.881** | **0.892** | **0.880** |
+| Recall | 0.337 | 0.136 | 0.342 | 0.186 |
+| **F1 of the rule** | **0.491** | **0.236** | **0.494** | **0.307** |
+| 95% interval of the F1 (resampling payers) | 0.456 to 0.529 | 0.186 to 0.286 | 0.464 to 0.519 | 0.256 to 0.360 |
+| F1 of GIN (Altman et al.) | 0.287 | 0.079 | 0.423 | 0.039 |
+| F1 of XGBoost + graph feature preprocessor (Altman et al.) | 0.632 | 0.273 | 0.657 | 0.282 |
+
+- **It replicates.** Precision is 0.88 to 0.90 on all four versions, and still 0.90 to 0.92 without
+  the easy last days. On LI-Medium the rule alone is level with the best model that the AML paper
+  trained on that version. On the training part precision is lower (0.24 to 0.65), because many
+  accounts still have little history.
+- **Both ingredients are needed.** ACH alone has a precision of about 0.01 or less, and a new
+  currency outside ACH never marks laundering.
+- **It only concerns the injected patterns.** On the Small versions every laundering payment of a
+  named pattern is an ACH payment, and among payers with history 51% (HI) and 41% (LI) of them use a
+  currency new to the payer. For laundering outside the patterns this is 0%, and for ordinary
+  payments 0.1% (`results/shortcut_patterns.json`).
+
+The likely reason is that the simulator writes its patterns without regard to the currencies an
+account normally uses. This is an inference from the data; the simulator's code was not examined.
+**It is also not shown here that published models rely on this signal.** That would need their
+code to be rerun with and without it. In our own model, removing it costs 0.045 F1 on HI-Small and
+0.032 on LI-Small (sections 4 and 6).
+
 ## Method
 | Part | What it does |
 |---|---|
@@ -197,7 +232,7 @@ equally scarce.
 
 ## Data
 **[IBM Transactions for Anti Money Laundering](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml)**,
-HI-Small, and LI-Small in section 6 (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
+HI-Small, LI-Small in sections 6 to 8, both Medium versions in section 8 (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
 **fully synthetic**. Days 11-18 are removed: they hold about 1,100 transactions of which more than
 half are laundering, against about 0.1% before, so keeping them would inflate every score.
 
@@ -230,6 +265,8 @@ scores. Neither data set is redistributed here.
   again. The test period had therefore been scored once before; no setting was changed.
 - The stronger features of section 4 were not run on IEEE-CIS, with scarce labels or on unseen
   patterns, so sections 1 to 3 describe the first feature set only.
+- Section 8 covers the Small and Medium versions, not the two Large ones, and its pattern breakdown
+  was made after the scores were known.
 - The offline version of section 7 needs later transactions, so its scores do not describe live use.
 - Section 5 tried one graph network design with little tuning. It does not show that no graph
   network could help.
@@ -265,6 +302,9 @@ python -m scripts.benchmark --test --no-currency $LI
 python -m scripts.offline --seeds 0 1 2 --out results/offline_selection.jsonl   # section 7
 python -m scripts.offline --test --models "offline risk"
 python -m scripts.offline --test --models "offline risk" --name LI-Small --benchmark cache/benchmark_li
+python -m scripts.shortcut HI-Small LI-Small   # section 8
+python -m scripts.shortcut HI-Medium LI-Medium --data data/ibm_md   # the same two *_Trans.csv files, 6 GB
+python -m scripts.shortcut_patterns
 python -m scripts.report            # tables and figures
 ```
 Some scripts skip finished runs and others append to them, so delete the files in `results/` to

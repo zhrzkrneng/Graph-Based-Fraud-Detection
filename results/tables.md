@@ -281,3 +281,88 @@
 | model                                    | validation    | test          | test, without days after the 10th   |
 |:-----------------------------------------|:--------------|:--------------|:------------------------------------|
 | + risk of earlier and later transactions | 0.320 ± 0.005 | 0.412 ± 0.004 | 0.299 ± 0.006                       |
+
+## Currency rule and its controls on four versions of IBM AML
+
+| data      | rule                               | part                   |   flagged |   hits |   laundering |   precision |   recall |    f1 | precision, 95% interval   | f1, 95% interval   |
+|:----------|:-----------------------------------|:-----------------------|----------:|-------:|-------------:|------------:|---------:|------:|:--------------------------|:-------------------|
+| HI-Small  | ACH, paid before, new currency     | train                  |      1067 |    601 |         2298 |       0.563 |    0.262 | 0.357 | 0.531 to 0.595            | 0.313 to 0.396     |
+| HI-Small  | ACH, paid before, new currency     | validation             |       381 |    348 |         1082 |       0.913 |    0.322 | 0.476 | 0.890 to 0.938            | 0.423 to 0.524     |
+| HI-Small  | ACH, paid before, new currency     | test                   |       673 |    606 |         1797 |       0.9   |    0.337 | 0.491 | 0.879 to 0.920            | 0.456 to 0.529     |
+| HI-Small  | ACH, paid before, new currency     | test, without the tail |       357 |    329 |         1142 |       0.922 |    0.288 | 0.439 | 0.896 to 0.947            | 0.391 to 0.483     |
+| HI-Small  | ACH                                | train                  |    338674 |   1906 |         2298 |       0.006 |    0.829 | 0.011 |                           |                    |
+| HI-Small  | ACH                                | validation             |    122899 |    924 |         1082 |       0.008 |    0.854 | 0.015 |                           |                    |
+| HI-Small  | ACH                                | test                   |    139220 |   1653 |         1797 |       0.012 |    0.92  | 0.023 |                           |                    |
+| HI-Small  | ACH                                | test, without the tail |    138112 |    998 |         1142 |       0.007 |    0.874 | 0.014 |                           |                    |
+| HI-Small  | ACH, paid before                   | train                  |    295751 |   1737 |         2298 |       0.006 |    0.756 | 0.012 |                           |                    |
+| HI-Small  | ACH, paid before                   | validation             |    120930 |    874 |         1082 |       0.007 |    0.808 | 0.014 |                           |                    |
+| HI-Small  | ACH, paid before                   | test                   |    137173 |   1581 |         1797 |       0.012 |    0.88  | 0.023 |                           |                    |
+| HI-Small  | ACH, paid before                   | test, without the tail |    136116 |    952 |         1142 |       0.007 |    0.834 | 0.014 |                           |                    |
+| HI-Small  | ACH, paid before, known currency   | train                  |    294684 |   1136 |         2298 |       0.004 |    0.494 | 0.008 |                           |                    |
+| HI-Small  | ACH, paid before, known currency   | validation             |    120549 |    526 |         1082 |       0.004 |    0.486 | 0.009 |                           |                    |
+| HI-Small  | ACH, paid before, known currency   | test                   |    136500 |    975 |         1797 |       0.007 |    0.543 | 0.014 |                           |                    |
+| HI-Small  | ACH, paid before, known currency   | test, without the tail |    135759 |    623 |         1142 |       0.005 |    0.546 | 0.009 |                           |                    |
+| HI-Small  | not ACH, paid before, new currency | train                  |      5034 |      0 |         2298 |       0     |    0     | 0     |                           |                    |
+| HI-Small  | not ACH, paid before, new currency | validation             |       268 |      0 |         1082 |       0     |    0     | 0     |                           |                    |
+| HI-Small  | not ACH, paid before, new currency | test                   |       296 |      0 |         1797 |       0     |    0     | 0     |                           |                    |
+| HI-Small  | not ACH, paid before, new currency | test, without the tail |       296 |      0 |         1142 |       0     |    0     | 0     |                           |                    |
+| LI-Small  | ACH, paid before, new currency     | train                  |       793 |    190 |         1813 |       0.24  |    0.105 | 0.146 | 0.210 to 0.271            | 0.119 to 0.175     |
+| LI-Small  | ACH, paid before, new currency     | validation             |        93 |     85 |          827 |       0.914 |    0.103 | 0.185 | 0.859 to 0.965            | 0.141 to 0.231     |
+| LI-Small  | ACH, paid before, new currency     | test                   |       143 |    126 |          925 |       0.881 |    0.136 | 0.236 | 0.836 to 0.931            | 0.186 to 0.286     |
+| LI-Small  | ACH, paid before, new currency     | test, without the tail |        90 |     81 |          791 |       0.9   |    0.102 | 0.184 | 0.846 to 0.961            | 0.138 to 0.234     |
+| LI-Small  | ACH                                | train                  |    448882 |   1281 |         1813 |       0.003 |    0.707 | 0.006 |                           |                    |
+| LI-Small  | ACH                                | validation             |    164192 |    610 |          827 |       0.004 |    0.738 | 0.007 |                           |                    |
+| LI-Small  | ACH                                | test                   |    183506 |    720 |          925 |       0.004 |    0.778 | 0.008 |                           |                    |
+| LI-Small  | ACH                                | test, without the tail |    183283 |    586 |          791 |       0.003 |    0.741 | 0.006 |                           |                    |
+| LI-Small  | ACH, paid before                   | train                  |    391546 |   1154 |         1813 |       0.003 |    0.637 | 0.006 |                           |                    |
+| LI-Small  | ACH, paid before                   | validation             |    161467 |    578 |          827 |       0.004 |    0.699 | 0.007 |                           |                    |
+| LI-Small  | ACH, paid before                   | test                   |    180864 |    691 |          925 |       0.004 |    0.747 | 0.008 |                           |                    |
+| LI-Small  | ACH, paid before                   | test, without the tail |    180641 |    557 |          791 |       0.003 |    0.704 | 0.006 |                           |                    |
+| LI-Small  | ACH, paid before, known currency   | train                  |    390753 |    964 |         1813 |       0.002 |    0.532 | 0.005 |                           |                    |
+| LI-Small  | ACH, paid before, known currency   | validation             |    161374 |    493 |          827 |       0.003 |    0.596 | 0.006 |                           |                    |
+| LI-Small  | ACH, paid before, known currency   | test                   |    180721 |    565 |          925 |       0.003 |    0.611 | 0.006 |                           |                    |
+| LI-Small  | ACH, paid before, known currency   | test, without the tail |    180551 |    476 |          791 |       0.003 |    0.602 | 0.005 |                           |                    |
+| LI-Small  | not ACH, paid before, new currency | train                  |      6672 |      0 |         1813 |       0     |    0     | 0     |                           |                    |
+| LI-Small  | not ACH, paid before, new currency | validation             |       365 |      0 |          827 |       0     |    0     | 0     |                           |                    |
+| LI-Small  | not ACH, paid before, new currency | test                   |       365 |      0 |          925 |       0     |    0     | 0     |                           |                    |
+| LI-Small  | not ACH, paid before, new currency | test, without the tail |       365 |      0 |          791 |       0     |    0     | 0     |                           |                    |
+| HI-Medium | ACH, paid before, new currency     | train                  |      6019 |   3902 |        15536 |       0.648 |    0.251 | 0.362 | 0.638 to 0.661            | 0.325 to 0.395     |
+| HI-Medium | ACH, paid before, new currency     | validation             |      2955 |   2669 |         9052 |       0.903 |    0.295 | 0.445 | 0.894 to 0.912            | 0.409 to 0.472     |
+| HI-Medium | ACH, paid before, new currency     | test                   |      4076 |   3635 |        10642 |       0.892 |    0.342 | 0.494 | 0.883 to 0.901            | 0.464 to 0.519     |
+| HI-Medium | ACH, paid before, new currency     | test, without the tail |      2087 |   1883 |         6558 |       0.902 |    0.287 | 0.436 | 0.890 to 0.914            | 0.393 to 0.474     |
+| HI-Medium | ACH                                | train                  |   2229847 |  12985 |        15536 |       0.006 |    0.836 | 0.012 |                           |                    |
+| HI-Medium | ACH                                | validation             |    809897 |   8098 |         9052 |       0.01  |    0.895 | 0.02  |                           |                    |
+| HI-Medium | ACH                                | test                   |    828660 |   9663 |        10642 |       0.012 |    0.908 | 0.023 |                           |                    |
+| HI-Medium | ACH                                | test, without the tail |    821674 |   5580 |         6558 |       0.007 |    0.851 | 0.013 |                           |                    |
+| HI-Medium | ACH, paid before                   | train                  |   2045097 |  12173 |        15536 |       0.006 |    0.784 | 0.012 |                           |                    |
+| HI-Medium | ACH, paid before                   | validation             |    796588 |   7799 |         9052 |       0.01  |    0.862 | 0.019 |                           |                    |
+| HI-Medium | ACH, paid before                   | test                   |    821180 |   9414 |        10642 |       0.011 |    0.885 | 0.023 |                           |                    |
+| HI-Medium | ACH, paid before                   | test, without the tail |    814332 |   5402 |         6558 |       0.007 |    0.824 | 0.013 |                           |                    |
+| HI-Medium | ACH, paid before, known currency   | train                  |   2039078 |   8271 |        15536 |       0.004 |    0.532 | 0.008 |                           |                    |
+| HI-Medium | ACH, paid before, known currency   | validation             |    793633 |   5130 |         9052 |       0.006 |    0.567 | 0.013 |                           |                    |
+| HI-Medium | ACH, paid before, known currency   | test                   |    817104 |   5779 |        10642 |       0.007 |    0.543 | 0.014 |                           |                    |
+| HI-Medium | ACH, paid before, known currency   | test, without the tail |    812245 |   3519 |         6558 |       0.004 |    0.537 | 0.009 |                           |                    |
+| HI-Medium | not ACH, paid before, new currency | train                  |     21768 |      0 |        15536 |       0     |    0     | 0     |                           |                    |
+| HI-Medium | not ACH, paid before, new currency | validation             |      2736 |      0 |         9052 |       0     |    0     | 0     |                           |                    |
+| HI-Medium | not ACH, paid before, new currency | test                   |      1136 |      0 |        10642 |       0     |    0     | 0     |                           |                    |
+| HI-Medium | not ACH, paid before, new currency | test, without the tail |      1136 |      0 |         6558 |       0     |    0     | 0     |                           |                    |
+| LI-Medium | ACH, paid before, new currency     | train                  |      2366 |    607 |         8137 |       0.257 |    0.075 | 0.116 | 0.237 to 0.276            | 0.092 to 0.138     |
+| LI-Medium | ACH, paid before, new currency     | validation             |       495 |    441 |         4121 |       0.891 |    0.107 | 0.191 | 0.867 to 0.917            | 0.159 to 0.225     |
+| LI-Medium | ACH, paid before, new currency     | test                   |       799 |    703 |         3783 |       0.88  |    0.186 | 0.307 | 0.858 to 0.900            | 0.256 to 0.360     |
+| LI-Medium | ACH, paid before, new currency     | test, without the tail |       394 |    353 |         3012 |       0.896 |    0.117 | 0.207 | 0.867 to 0.923            | 0.164 to 0.262     |
+| LI-Medium | ACH                                | train                  |   2184221 |   5634 |         8137 |       0.003 |    0.692 | 0.005 |                           |                    |
+| LI-Medium | ACH                                | validation             |    789957 |   3181 |         4121 |       0.004 |    0.772 | 0.008 |                           |                    |
+| LI-Medium | ACH                                | test                   |    799288 |   2864 |         3783 |       0.004 |    0.757 | 0.007 |                           |                    |
+| LI-Medium | ACH                                | test, without the tail |    797918 |   2093 |         3012 |       0.003 |    0.695 | 0.005 |                           |                    |
+| LI-Medium | ACH, paid before                   | train                  |   2004210 |   5148 |         8137 |       0.003 |    0.633 | 0.005 |                           |                    |
+| LI-Medium | ACH, paid before                   | validation             |    777088 |   3009 |         4121 |       0.004 |    0.73  | 0.008 |                           |                    |
+| LI-Medium | ACH, paid before                   | test                   |    792532 |   2752 |         3783 |       0.003 |    0.727 | 0.007 |                           |                    |
+| LI-Medium | ACH, paid before                   | test, without the tail |    791214 |   2006 |         3012 |       0.003 |    0.666 | 0.005 |                           |                    |
+| LI-Medium | ACH, paid before, known currency   | train                  |   2001844 |   4541 |         8137 |       0.002 |    0.558 | 0.005 |                           |                    |
+| LI-Medium | ACH, paid before, known currency   | validation             |    776593 |   2568 |         4121 |       0.003 |    0.623 | 0.007 |                           |                    |
+| LI-Medium | ACH, paid before, known currency   | test                   |    791733 |   2049 |         3783 |       0.003 |    0.542 | 0.005 |                           |                    |
+| LI-Medium | ACH, paid before, known currency   | test, without the tail |    790820 |   1653 |         3012 |       0.002 |    0.549 | 0.004 |                           |                    |
+| LI-Medium | not ACH, paid before, new currency | train                  |     21072 |      0 |         8137 |       0     |    0     | 0     |                           |                    |
+| LI-Medium | not ACH, paid before, new currency | validation             |      2644 |      0 |         4121 |       0     |    0     | 0     |                           |                    |
+| LI-Medium | not ACH, paid before, new currency | test                   |      1044 |      0 |         3783 |       0     |    0     | 0     |                           |                    |
+| LI-Medium | not ACH, paid before, new currency | test, without the tail |      1044 |      0 |         3012 |       0     |    0     | 0     |                           |                    |

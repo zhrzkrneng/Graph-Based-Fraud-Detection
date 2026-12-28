@@ -456,5 +456,463 @@
    "payers with one currency, ordinary payments, two or more": 0.9777780146909881,
    "payers with one currency, ordinary ACH payments, two or more": 0.9803053853890463
   }
+ },
+ "HI-Medium": {
+  "rows": 31898218,
+  "laundering": 35230,
+  "last_ordinary_day": "2022-09-16",
+  "rules": {
+   "ACH, paid before, new currency": {
+    "train": {
+     "flagged": 6019,
+     "laundering": 15536,
+     "hits": 3902,
+     "precision": 0.6482804452566872,
+     "recall": 0.25115859938208035,
+     "f1": 0.3620505683136163,
+     "precision_95": [
+      0.6377149936360272,
+      0.6605766290573134
+     ],
+     "f1_95": [
+      0.32535956706557734,
+      0.39507250434046315
+     ]
+    },
+    "validation": {
+     "flagged": 2955,
+     "laundering": 9052,
+     "hits": 2669,
+     "precision": 0.9032148900169205,
+     "recall": 0.2948519664162616,
+     "f1": 0.4445739985008745,
+     "precision_95": [
+      0.8935387385421213,
+      0.9121084334451793
+     ],
+     "f1_95": [
+      0.4089921927573085,
+      0.4723722999618715
+     ]
+    },
+    "test": {
+     "flagged": 4076,
+     "laundering": 10642,
+     "hits": 3635,
+     "precision": 0.8918056918547596,
+     "recall": 0.34157113324563054,
+     "f1": 0.49395298274222044,
+     "precision_95": [
+      0.8833895245157759,
+      0.9009854335809174
+     ],
+     "f1_95": [
+      0.46365040752299835,
+      0.51921387123961
+     ]
+    },
+    "test, without the tail": {
+     "flagged": 2087,
+     "laundering": 6558,
+     "hits": 1883,
+     "precision": 0.902252036415908,
+     "recall": 0.28713022262885024,
+     "f1": 0.43562753036437246,
+     "precision_95": [
+      0.8903526337459855,
+      0.9137209804309343
+     ],
+     "f1_95": [
+      0.39323537118113805,
+      0.47370920758697205
+     ]
+    }
+   },
+   "ACH": {
+    "train": {
+     "flagged": 2229847,
+     "laundering": 15536,
+     "hits": 12985,
+     "precision": 0.0058232694888931845,
+     "recall": 0.8358007209062822,
+     "f1": 0.011565955563037576
+    },
+    "validation": {
+     "flagged": 809897,
+     "laundering": 9052,
+     "hits": 8098,
+     "precision": 0.009998802316837821,
+     "recall": 0.8946089262041538,
+     "f1": 0.019776567283188575
+    },
+    "test": {
+     "flagged": 828660,
+     "laundering": 10642,
+     "hits": 9663,
+     "precision": 0.011660994859170227,
+     "recall": 0.9080060139071603,
+     "f1": 0.02302627659650519
+    },
+    "test, without the tail": {
+     "flagged": 821674,
+     "laundering": 6558,
+     "hits": 5580,
+     "precision": 0.006791014441250423,
+     "recall": 0.8508691674290942,
+     "f1": 0.013474485409885153
+    }
+   },
+   "ACH, paid before": {
+    "train": {
+     "flagged": 2045097,
+     "laundering": 15536,
+     "hits": 12173,
+     "precision": 0.005952284903845637,
+     "recall": 0.7835350154479918,
+     "f1": 0.011814816126889165
+    },
+    "validation": {
+     "flagged": 796588,
+     "laundering": 9052,
+     "hits": 7799,
+     "precision": 0.009790506510266285,
+     "recall": 0.8615775519222272,
+     "f1": 0.019361004915346806
+    },
+    "test": {
+     "flagged": 821180,
+     "laundering": 10642,
+     "hits": 9414,
+     "precision": 0.011463990842446236,
+     "recall": 0.8846081563615862,
+     "f1": 0.02263465020160563
+    },
+    "test, without the tail": {
+     "flagged": 814332,
+     "laundering": 6558,
+     "hits": 5402,
+     "precision": 0.006633658016632037,
+     "recall": 0.8237267459591339,
+     "f1": 0.013161324903458442
+    }
+   },
+   "ACH, paid before, known currency": {
+    "train": {
+     "flagged": 2039078,
+     "laundering": 15536,
+     "hits": 8271,
+     "precision": 0.004056245028390282,
+     "recall": 0.5323764160659115,
+     "f1": 0.00805114732012923
+    },
+    "validation": {
+     "flagged": 793633,
+     "laundering": 9052,
+     "hits": 5130,
+     "precision": 0.006463944921645143,
+     "recall": 0.5667255855059655,
+     "f1": 0.012782100076617852
+    },
+    "test": {
+     "flagged": 817104,
+     "laundering": 10642,
+     "hits": 5779,
+     "precision": 0.007072539113748067,
+     "recall": 0.5430370231159557,
+     "f1": 0.013963220601488862
+    },
+    "test, without the tail": {
+     "flagged": 812245,
+     "laundering": 6558,
+     "hits": 3519,
+     "precision": 0.004332436641653688,
+     "recall": 0.5365965233302836,
+     "f1": 0.008595474125033739
+    }
+   },
+   "not ACH, paid before, new currency": {
+    "train": {
+     "flagged": 21768,
+     "laundering": 15536,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "validation": {
+     "flagged": 2736,
+     "laundering": 9052,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "test": {
+     "flagged": 1136,
+     "laundering": 10642,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "test, without the tail": {
+     "flagged": 1136,
+     "laundering": 6558,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   }
+  },
+  "cause": {
+   "ordinary": {
+    "payments": 29824869,
+    "new currency": 0.0009470955262200816,
+    "ACH": 0.12173206863037689,
+    "currency exchange": 0.015888720248863456,
+    "new currency among ACH": 0.0007180546255856057,
+    "new currency among the rest": 0.0009788416729702187
+   },
+   "laundering": {
+    "payments": 29828,
+    "new currency": 0.28342496982700816,
+    "ACH": 0.8506772160386215,
+    "currency exchange": 0.0,
+    "new currency among ACH": 0.33317569165287303,
+    "new currency among the rest": 0.0
+   },
+   "payers with one currency, ordinary payments, two or more": 0.9759943870426869,
+   "payers with one currency, ordinary ACH payments, two or more": 0.9825759387145623
+  }
+ },
+ "LI-Medium": {
+  "rows": 31251469,
+  "laundering": 16041,
+  "last_ordinary_day": "2022-09-16",
+  "rules": {
+   "ACH, paid before, new currency": {
+    "train": {
+     "flagged": 2366,
+     "laundering": 8137,
+     "hits": 607,
+     "precision": 0.2565511411665258,
+     "recall": 0.07459751751259679,
+     "f1": 0.11558602304103589,
+     "precision_95": [
+      0.23739369399211965,
+      0.27612627903636006
+     ],
+     "f1_95": [
+      0.0916323007578853,
+      0.1383920562406042
+     ]
+    },
+    "validation": {
+     "flagged": 495,
+     "laundering": 4121,
+     "hits": 441,
+     "precision": 0.8909090909090909,
+     "recall": 0.10701286095607862,
+     "f1": 0.1910745233968804,
+     "precision_95": [
+      0.8667958913187541,
+      0.9169964574483789
+     ],
+     "f1_95": [
+      0.1589131895822875,
+      0.22526937516286044
+     ]
+    },
+    "test": {
+     "flagged": 799,
+     "laundering": 3783,
+     "hits": 703,
+     "precision": 0.8798498122653317,
+     "recall": 0.1858313507798044,
+     "f1": 0.30685290266259274,
+     "precision_95": [
+      0.8583258094645081,
+      0.899878124688986
+     ],
+     "f1_95": [
+      0.25572529970748253,
+      0.35981069170910146
+     ]
+    },
+    "test, without the tail": {
+     "flagged": 394,
+     "laundering": 3012,
+     "hits": 353,
+     "precision": 0.8959390862944162,
+     "recall": 0.11719787516600266,
+     "f1": 0.20728126834997063,
+     "precision_95": [
+      0.8674791666666667,
+      0.922697743672733
+     ],
+     "f1_95": [
+      0.16365794464824937,
+      0.261994755891717
+     ]
+    }
+   },
+   "ACH": {
+    "train": {
+     "flagged": 2184221,
+     "laundering": 8137,
+     "hits": 5634,
+     "precision": 0.0025794093180131496,
+     "recall": 0.6923927737495391,
+     "f1": 0.005139671531748009
+    },
+    "validation": {
+     "flagged": 789957,
+     "laundering": 4121,
+     "hits": 3181,
+     "precision": 0.004026801458813581,
+     "recall": 0.7719000242659548,
+     "f1": 0.008011807404310407
+    },
+    "test": {
+     "flagged": 799288,
+     "laundering": 3783,
+     "hits": 2864,
+     "precision": 0.0035831890382440374,
+     "recall": 0.7570711075865715,
+     "f1": 0.0071326196562944
+    },
+    "test, without the tail": {
+     "flagged": 797918,
+     "laundering": 3012,
+     "hits": 2093,
+     "precision": 0.002623076556738913,
+     "recall": 0.6948871181938912,
+     "f1": 0.00522642428177244
+    }
+   },
+   "ACH, paid before": {
+    "train": {
+     "flagged": 2004210,
+     "laundering": 8137,
+     "hits": 5148,
+     "precision": 0.0025685931115002917,
+     "recall": 0.6326656015730613,
+     "f1": 0.0051164138192866335
+    },
+    "validation": {
+     "flagged": 777088,
+     "laundering": 4121,
+     "hits": 3009,
+     "precision": 0.0038721483281172787,
+     "recall": 0.7301625818975976,
+     "f1": 0.007703444276755644
+    },
+    "test": {
+     "flagged": 792532,
+     "laundering": 3783,
+     "hits": 2752,
+     "precision": 0.0034724149939686978,
+     "recall": 0.7274649748876553,
+     "f1": 0.006911837652185379
+    },
+    "test, without the tail": {
+     "flagged": 791214,
+     "laundering": 3012,
+     "hits": 2006,
+     "precision": 0.0025353444200936787,
+     "recall": 0.6660026560424966,
+     "f1": 0.00505145890464427
+    }
+   },
+   "ACH, paid before, known currency": {
+    "train": {
+     "flagged": 2001844,
+     "laundering": 8137,
+     "hits": 4541,
+     "precision": 0.0022684085273377945,
+     "recall": 0.5580680840604646,
+     "f1": 0.0045184506719217745
+    },
+    "validation": {
+     "flagged": 776593,
+     "laundering": 4121,
+     "hits": 2568,
+     "precision": 0.0033067514129022538,
+     "recall": 0.6231497209415191,
+     "f1": 0.006578593441388268
+    },
+    "test": {
+     "flagged": 791733,
+     "laundering": 3783,
+     "hits": 2049,
+     "precision": 0.0025879936796874706,
+     "recall": 0.5416336241078509,
+     "f1": 0.005151373448177032
+    },
+    "test, without the tail": {
+     "flagged": 790820,
+     "laundering": 3012,
+     "hits": 1653,
+     "precision": 0.002090235451809514,
+     "recall": 0.548804780876494,
+     "f1": 0.004164609136441968
+    }
+   },
+   "not ACH, paid before, new currency": {
+    "train": {
+     "flagged": 21072,
+     "laundering": 8137,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "validation": {
+     "flagged": 2644,
+     "laundering": 4121,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "test": {
+     "flagged": 1044,
+     "laundering": 3783,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "test, without the tail": {
+     "flagged": 1044,
+     "laundering": 3012,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   }
+  },
+  "cause": {
+   "ordinary": {
+    "payments": 29243835,
+    "new currency": 0.000910072157088836,
+    "ACH": 0.12181538433656187,
+    "currency exchange": 0.015708849403643536,
+    "new currency among ACH": 0.0005204431121150679,
+    "new currency among the rest": 0.0009641186650959372
+   },
+   "laundering": {
+    "payments": 14484,
+    "new currency": 0.09672742336371168,
+    "ACH": 0.7016708091687379,
+    "currency exchange": 0.0,
+    "new currency among ACH": 0.13785299616255042,
+    "new currency among the rest": 0.0
+   },
+   "payers with one currency, ordinary payments, two or more": 0.9769073746004422,
+   "payers with one currency, ordinary ACH payments, two or more": 0.9845299712347042
+  }
  }
 }
