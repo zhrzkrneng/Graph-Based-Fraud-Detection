@@ -11,7 +11,11 @@ as well, and their own effect must be known. Recall is split into the laundering
 rule catches and the rest. Reliance means: without currency, recall falls on the first group much
 more than on the second. This design was committed before any of its scores were computed.
 
-Usage: python -m scripts.exstraqt_reliance --features <folder with *_features.parquet>
+The full table (about 800 columns, 5 million rows) does not fit in 16 GB, so node, edge and
+transaction features are kept apart and joined batch by batch, with the authors' column names.
+
+Usage: python -m scripts.exstraqt_reliance --features <folder>
+The folder holds {train,valid,test}_{nodes,edges,trx}.parquet.
 """
 import argparse
 import json
@@ -47,17 +51,67 @@ def rule_flags(path):
                     & (pl.col("t") == pl.col("t").min().over("payer", "cur"))).collect()
 
 
+class Split:
+    """One part of the data: transactions, with the features of their edge and of both accounts."""
+    def __init__(self, folder, part):
+        nodes, edges, trx = (pl.read_parquet(Path(folder, f"{part}_{k}.parquet"))
+                             for k in ("nodes", "edges", "trx"))
+        ends = trx.select("source", "target")
+        at = nodes.select(key="key").with_row_index("i")
+        self.src, self.tgt = (ends.join(at, left_on=c, right_on="key", how="left", maintain_order="left")["i"]
+                              .to_numpy() for c in ("source", "target"))
+        at = edges.select("source", "target").with_row_index("i")
+        self.edge = ends.join(at, on=["source", "target"], how="left", maintain_order="left")["i"].to_numpy()
+        self.y = trx["is_laundering"].cast(pl.Float32).to_numpy()
+        self.ids = trx["transaction_id"].cast(pl.Int64).to_numpy()
+        self.nodes = nodes.drop("key").cast(pl.Float32)
+        self.edges = edges.drop("source", "target").cast(pl.Float32)
+        self.trx = trx.drop("source", "target", "is_laundering", "transaction_id")
+        # where each column comes from, named as in the authors' joins
+        self.where = {c: ("trx", c) for c in self.trx.columns}
+        self.where |= {c: ("edges", c) for c in self.edges.columns}
+        for c in self.nodes.columns:
+            self.where[f"{c}_target" if c in self.edges.columns else c] = ("tgt", c)
+            self.where[f"{c}_source"] = ("src", c)
+        self.where |= {f"anomaly_scores_{k}": ("anomaly", k) for k in ("diff", "min", "max", "mean")}
+        score = self.nodes["anomaly_score"].to_numpy()
+        t, f = score[self.tgt], score[self.src]
+        self.anomaly = {"diff": t - f, "min": np.minimum(t, f), "max": np.maximum(t, f), "mean": (t + f) / 2}
+
+    def batch(self, rows, columns, categories):
+        X = np.empty((len(rows), len(columns)), np.float32)
+        for j, name in enumerate(columns):
+            table, c = self.where[name]
+            if table in ("src", "tgt"):
+                X[:, j] = self.nodes[c].to_numpy()[getattr(self, table)[rows]]
+            elif table == "edges":
+                X[:, j] = self.edges[c].to_numpy()[self.edge[rows]]
+            elif table == "anomaly":
+                X[:, j] = self.anomaly[c][rows]
+            else:
+                v = self.trx[c]
+                if name in categories:
+                    v = v.cast(pl.Enum(categories[name])).to_physical()
+                X[:, j] = v.cast(pl.Float32).to_numpy()[rows]
+        return X
+
+    def batches(self, size=250_000):
+        return [np.arange(i, min(i + size, len(self.y))) for i in range(0, len(self.y), size)]
+
+
 class Batches(xgb.DataIter):
-    """Feed the feature files one by one, so that they never sit in memory together."""
-    def __init__(self, files, columns, categories):
+    """Feed a split batch by batch, so that the joined table never sits in memory."""
+    def __init__(self, split, columns, categories):
         super().__init__()
-        self.files, self.columns, self.categories, self.i = files, columns, categories, 0
+        self.split, self.columns, self.categories, self.i = split, columns, categories, 0
 
     def next(self, input_data):
-        if self.i == len(self.files):
+        parts = self.split.batches()
+        if self.i == len(parts):
             return 0
-        X, y, _ = read(self.files[self.i], self.columns, self.categories)
-        input_data(data=X, label=y)
+        rows = parts[self.i]
+        input_data(data=self.split.batch(rows, self.columns, self.categories), label=self.split.y[rows],
+                   **types(self.columns, self.categories))
         self.i += 1
         return 1
 
@@ -65,12 +119,8 @@ class Batches(xgb.DataIter):
         self.i = 0
 
 
-def read(file, columns, categories):
-    d = pl.read_parquet(file, columns=[*columns, "is_laundering", "transaction_id"])
-    y, ids = d["is_laundering"].to_numpy().astype(np.float32), d["transaction_id"].to_numpy()
-    X = d.select(pl.col(c).cast(pl.Enum(categories[c])) if c in categories
-                 else pl.col(c).cast(pl.Float32) for c in columns).to_pandas()
-    return X, y, ids
+def types(columns, categories):
+    return dict(feature_names=columns, feature_types=["c" if c in categories else "float" for c in columns])
 
 
 def main():
@@ -81,32 +131,33 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
     ap.add_argument("--sets", nargs="+", default=list(SETS), choices=list(SETS))
     args = ap.parse_args()
-    files = {p: sorted(Path(args.features, f"{p}_features.parquet").glob("*.parquet"))
-             for p in ("train", "valid", "test")}
-    schema = {p: pl.read_parquet_schema(f[0]) for p, f in files.items()}
-    common = sorted(set.intersection(*(set(s) for s in schema.values()))
-                    - {"is_laundering", "transaction_id"})
-    text = [c for c in common if schema["train"][c] == pl.String]
-    categories = {c: sorted(set().union(*(pl.scan_parquet(f).select(pl.col(c).drop_nulls().unique())
-                                          .collect()[c] for f in files.values()))) for c in text}
+    common, text = None, {}
+    for part in ("train", "valid", "test"):
+        split = Split(args.features, part)
+        common = set(split.where) if common is None else common & set(split.where)
+        for c in split.trx.columns:
+            if split.trx[c].dtype == pl.String:
+                text.setdefault(c, set()).update(split.trx[c].drop_nulls().unique())
+        del split
+    common, categories = sorted(common), {c: sorted(v) for c, v in text.items()}
     rule = rule_flags(args.trans)
     for name in args.sets:
         columns = [c for c in common if SETS[name](c)]
         print(name, len(columns), "columns; dropped:", [c for c in common if c not in columns], flush=True)
-        d = xgb.QuantileDMatrix(Batches(files["train"], columns, categories), enable_categorical=True)
-        v = xgb.QuantileDMatrix(Batches(files["valid"], columns, categories), ref=d,
+        d = xgb.QuantileDMatrix(Batches(Split(args.features, "train"), columns, categories), enable_categorical=True)
+        v = xgb.QuantileDMatrix(Batches(Split(args.features, "valid"), columns, categories), ref=d,
                                 enable_categorical=True)
         for seed in args.seeds:
             m = xgb.train({**PARAMS, "seed": seed, "nthread": 4}, d, 100, evals=[(v, "validation")],
                           early_stopping_rounds=10, verbose_eval=False)
-            y, s, ids = [], [], []
-            for f in files["test"]:
-                X, a, b = read(f, columns, categories)
-                y.append(a), ids.append(b)
-                s.append(m.predict(xgb.DMatrix(X, enable_categorical=True),
-                                   iteration_range=(0, max(m.best_iteration, 1))))
-            t = pl.DataFrame({"transaction_id": np.concatenate(ids).astype(np.int64),
-                              "y": np.concatenate(y) == 1, "hit": np.concatenate(s) > 0.5})
+            test = Split(args.features, "test")
+            s = np.concatenate([m.predict(
+                xgb.DMatrix(test.batch(rows, columns, categories), enable_categorical=True,
+                            **types(columns, categories)),
+                iteration_range=(0, max(m.best_iteration, 1))) for rows in test.batches()])
+            t = pl.DataFrame({"transaction_id": test.ids,
+                              "y": test.y == 1, "hit": s > 0.5})
+            del test
             t = t.join(rule, on="transaction_id", how="left")
             tp, by_rule, rest = (t["y"] & t["hit"]).sum(), t.filter("y", "rule"), t.filter("y", ~pl.col("rule"))
             r = dict(columns=name, seed=seed, n_columns=len(columns), rounds=m.best_iteration,
