@@ -10,3 +10,4 @@ matplotlib
 kaggle
 pytest
 tabulate
+polars
