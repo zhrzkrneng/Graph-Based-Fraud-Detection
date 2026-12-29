@@ -36,6 +36,9 @@ SETS = {"full": lambda c: True,
 PARAMS = dict(max_depth=6, scale_pos_weight=3, eta=0.3, subsample=1, colsample_bytree=0.5,
               num_parallel_tree=10, objective="binary:logistic", eval_metric="aucpr",
               disable_default_eval_metric=True, tree_method="hist")
+# Empty cells get a value below all others. A matrix without gaps needs 1 byte per cell instead of 4.
+# XGBoost then cannot choose on which side of a split empty cells go: they go with the low values.
+MISSING = -1e30
 SEEDS = (10, 20, 30, 40, 50)
 
 
@@ -93,7 +96,7 @@ class Split:
                 if name in categories:
                     v = v.cast(pl.Enum(categories[name])).to_physical()
                 X[:, j] = v.cast(pl.Float32).to_numpy()[rows]
-        return X
+        return np.nan_to_num(X, copy=False, nan=MISSING)
 
     def batches(self, size=250_000):
         return [np.arange(i, min(i + size, len(self.y))) for i in range(0, len(self.y), size)]
@@ -141,15 +144,19 @@ def main():
         del split
     common, categories = sorted(common), {c: sorted(v) for c, v in text.items()}
     rule = rule_flags(args.trans)
+    done = {(r["columns"], r["seed"]) for r in map(json.loads, open(args.out))} if Path(args.out).exists() else set()
     for name in args.sets:
+        seeds = [x for x in args.seeds if (name, x) not in done]
+        if not seeds:
+            continue
         columns = [c for c in common if SETS[name](c)]
         print(name, len(columns), "columns; dropped:", [c for c in common if c not in columns], flush=True)
         d = xgb.QuantileDMatrix(Batches(Split(args.features, "train"), columns, categories), enable_categorical=True)
         v = xgb.QuantileDMatrix(Batches(Split(args.features, "valid"), columns, categories), ref=d,
                                 enable_categorical=True)
-        for seed in args.seeds:
+        for seed in seeds:
             m = xgb.train({**PARAMS, "seed": seed, "nthread": 4}, d, 100, evals=[(v, "validation")],
-                          early_stopping_rounds=10, verbose_eval=False)
+                          early_stopping_rounds=10, verbose_eval=5)
             test = Split(args.features, "test")
             s = np.concatenate([m.predict(
                 xgb.DMatrix(test.batch(rows, columns, categories), enable_categorical=True,
