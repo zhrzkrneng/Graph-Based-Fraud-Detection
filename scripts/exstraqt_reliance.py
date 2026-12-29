@@ -14,6 +14,9 @@ more than on the second. This design was committed before any of its scores were
 The full table (about 800 columns, 5 million rows) does not fit in 16 GB, so node, edge and
 transaction features are kept apart and joined batch by batch, with the authors' column names.
 
+Needs xgboost 3.1.2, the authors' version: 3.5.0 starts from a much lower base score, and with it the
+"full" run did not reproduce the paper (test F1 .27, seed 10). Fixed on validation data.
+
 Usage: python -m scripts.exstraqt_reliance --features <folder>
 The folder holds {train,valid,test}_{nodes,edges,trx}.parquet.
 """
@@ -134,6 +137,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
     ap.add_argument("--sets", nargs="+", default=list(SETS), choices=list(SETS))
     args = ap.parse_args()
+    assert xgb.__version__ == "3.1.2", "use the authors' xgboost version"
     common, text = None, {}
     for part in ("train", "valid", "test"):
         split = Split(args.features, part)
