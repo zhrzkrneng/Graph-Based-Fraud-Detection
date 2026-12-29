@@ -19,6 +19,7 @@ Needs xgboost 3.1.2, the authors' version: 3.5.0 starts from a much lower base s
 
 Usage: python -m scripts.exstraqt_reliance --features <folder>
 The folder holds {train,valid,test}_{nodes,edges,trx}.parquet.
+With 16 GB, run one set per process (--sets "no currency"). Finished seeds are skipped.
 """
 import argparse
 import json
@@ -153,6 +154,7 @@ def main():
         seeds = [x for x in args.seeds if (name, x) not in done]
         if not seeds:
             continue
+        d = v = m = None  # free the previous set's tables before building the next
         columns = [c for c in common if SETS[name](c)]
         print(name, len(columns), "columns; dropped:", [c for c in common if c not in columns], flush=True)
         d = xgb.QuantileDMatrix(Batches(Split(args.features, "train"), columns, categories), enable_categorical=True)
