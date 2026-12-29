@@ -366,3 +366,11 @@
 | LI-Medium | not ACH, paid before, new currency | validation             |      2644 |      0 |         4121 |       0     |    0     | 0     |                           |                    |
 | LI-Medium | not ACH, paid before, new currency | test                   |      1044 |      0 |         3783 |       0     |    0     | 0     |                           |                    |
 | LI-Medium | not ACH, paid before, new currency | test, without the tail |      1044 |      0 |         3012 |       0     |    0     | 0     |                           |                    |
+
+## ExSTraQt with and without currency, HI-Small test
+
+| columns     |   n_columns | f1            | precision     | recall        | recall, caught by the rule   | recall, the rest   |   seeds |
+|:------------|------------:|:--------------|:--------------|:--------------|:-----------------------------|:-------------------|--------:|
+| full        |         793 | 0.793 ± 0.002 | 0.900 ± 0.007 | 0.709 ± 0.001 | 0.991 ± 0.003                | 0.566 ± 0.003      |       5 |
+| no anomaly  |         787 | 0.792 ± 0.002 | 0.892 ± 0.007 | 0.712 ± 0.002 | 0.996 ± 0.002                | 0.567 ± 0.004      |       5 |
+| no currency |         641 | 0.754 ± 0.009 | 0.807 ± 0.024 | 0.708 ± 0.004 | 0.953 ± 0.008                | 0.584 ± 0.004      |       5 |

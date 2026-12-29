@@ -173,6 +173,14 @@ def main():
         add("Currency rule and its controls on four versions of IBM AML", pd.DataFrame(rows, columns=[
             "data", "rule", "part", "flagged", "hits", "laundering", "precision", "recall", "f1",
             "precision, 95% interval", "f1, 95% interval"]).set_index("data"))
+    rel = read("exstraqt_reliance.jsonl")
+    if len(rel):
+        m = ["n_columns", "f1", "precision", "recall", "recall_rule", "recall_rest"]
+        g = rel.groupby("columns", sort=False)
+        t = g[m].mean().map("{:.3f}".format) + " ± " + g[m].std().map("{:.3f}".format)
+        t["n_columns"], t["seeds"] = g["n_columns"].first(), g.size()
+        add("ExSTraQt with and without currency, HI-Small test", t.rename(columns={
+            "recall_rule": "recall, caught by the rule", "recall_rest": "recall, the rest"}))
     (RES / "tables.md").write_text("\n".join(out))
     figures(ibm, ieee, split)
     print("\n".join(out))
