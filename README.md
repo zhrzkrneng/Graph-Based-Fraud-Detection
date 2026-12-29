@@ -17,6 +17,8 @@ autoencoder signals add anything to a strong gradient-boosting baseline?
 - **Group features and a graph attention network added nothing** to that model on validation days.
 - **A simulator shortcut:** one rule without learning, on currency and payment type, has a precision
   of 0.88 to 0.90 on all four versions of the IBM data tested, so scores on it need care.
+- **A published model uses currency but does not depend on it:** retrained without currency,
+  ExSTraQt falls from 0.793 to 0.754 F1 on HI-Small and still finds 95% of what the rule catches.
 - **Offline version:** if transactions may also see later ones, as in ExSTraQt, the test F1 is
   0.791 ± 0.003 on HI-Small (ExSTraQt: 0.789 ± 0.002, a tie) and 0.456 ± 0.004 on LI-Small
   (0.427 ± 0.004). It can review past payments but not stop one, so it is a side experiment.
@@ -209,9 +211,35 @@ LI-Small had been used in section 6, but the rule had not been scored on it.
 
 The likely reason is that the simulator writes its patterns without regard to the currencies an
 account normally uses. This is an inference from the data; the simulator's code was not examined.
-**It is also not shown here that published models rely on this signal.** That would need their
-code to be rerun with and without it. In our own model, removing it costs 0.045 F1 on HI-Small and
-0.032 on LI-Small (sections 4 and 6).
+In our own model, removing the signal costs 0.045 F1 on HI-Small and 0.032 on LI-Small (sections 4
+and 6). Section 9 tests a published model.
+
+### 9. Does a published model rely on the currency shortcut?
+[ExSTraQt](https://arxiv.org/abs/2604.02899) was rebuilt on HI-Small from the
+[authors' public code](https://github.com/mhaseebtariq/exstraqt) and trained with their parameters
+and five seeds on three sets of columns. The anomaly scores contain currency information and have
+to go as well, so the control removes only them. The sets, and what would count as reliance, were
+committed before any score: *recall falls much more on the laundering that the rule catches than on
+the rest*.
+
+| Test part, 5 seeds | Everything (793 columns) | Control: no anomaly scores (787) | No currency (641) |
+|---|---|---|---|
+| **F1** | **0.793 ± 0.002** | **0.792 ± 0.002** | **0.754 ± 0.009** |
+| Precision | 0.900 ± 0.007 | 0.892 ± 0.007 | 0.807 ± 0.024 |
+| Recall | 0.709 ± 0.001 | 0.712 ± 0.002 | 0.708 ± 0.004 |
+| Recall, 606 payments that the rule catches | 0.991 ± 0.003 | 0.996 ± 0.002 | 0.953 ± 0.008 |
+| Recall, the other 1,191 | 0.566 ± 0.003 | 0.567 ± 0.004 | 0.584 ± 0.004 |
+
+- **The reproduction holds:** 0.793 ± 0.002 against 0.789 ± 0.002 in the paper.
+- **No strong reliance.** Without currency the model still finds 95% of what the rule catches, so
+  most of these payments can be recognised in other ways. Their recall falls by 0.043 and that of
+  the rest does not fall: the expected direction, but far from a collapse.
+- **Currency is still worth about 0.04 F1,** in every seed. The loss is in precision: false alarms
+  roughly double while overall recall stays the same.
+
+So the shortcut inflates this score somewhat but does not explain it. The 0.04 is not all shortcut
+either, because currency can also be an honest signal. What was changed from the authors' code, and
+a failed first attempt, are listed under Limitations.
 
 ## Method
 | Part | What it does |
@@ -232,7 +260,7 @@ equally scarce.
 
 ## Data
 **[IBM Transactions for Anti Money Laundering](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml)**,
-HI-Small, LI-Small in sections 6 to 8, both Medium versions in section 8 (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
+HI-Small, LI-Small in sections 6 to 8 (section 9 is HI-Small only), both Medium versions in section 8 (CDLA-Sharing-1.0; [Altman et al., 2023](https://arxiv.org/abs/2306.16424)). It is
 **fully synthetic**. Days 11-18 are removed: they hold about 1,100 transactions of which more than
 half are laundering, against about 0.1% before, so keeping them would inflate every score.
 
@@ -267,6 +295,13 @@ scores. Neither data set is redistributed here.
   patterns, so sections 1 to 3 describe the first feature set only.
 - Section 8 covers the Small and Medium versions, not the two Large ones, and its pattern breakdown
   was made after the scores were known.
+- Section 9 covers one published model on one data set. To fit in 16 GB, the slow per-account
+  features were rewritten and compared with the original on samples, tables are joined batch by
+  batch, and empty cells are filled with a very low value, which takes from XGBoost the choice of
+  where they go. The payment format "Bitcoin" stays and can hint at that currency.
+- The first full run of section 9 used XGBoost 3.5.0 and scored 0.27 on the test part. The cause, a
+  much lower starting score than in the authors' version 3.1.2, was found on validation days and
+  3.1.2 was used from then on. The test part had therefore been scored once before.
 - The offline version of section 7 needs later transactions, so its scores do not describe live use.
 - Section 5 tried one graph network design with little tuning. It does not show that no graph
   network could help.
@@ -305,9 +340,12 @@ python -m scripts.offline --test --models "offline risk" --name LI-Small --bench
 python -m scripts.shortcut HI-Small LI-Small   # section 8
 python -m scripts.shortcut HI-Medium LI-Medium --data data/ibm_md   # the same two *_Trans.csv files, 6 GB
 python -m scripts.shortcut_patterns
+python -m scripts.exstraqt_reliance --features <folder> --sets full   # section 9; then "no anomaly", "no currency"
 python -m scripts.report            # tables and figures
 ```
 Some scripts skip finished runs and others append to them, so delete the files in `results/` to
 start again. Unzip the downloads
-if Kaggle delivers them as `.zip`. Everything ran on a 4-core CPU with 16 GB of memory in about
-fifteen hours; no GPU or paid service is needed.
+if Kaggle delivers them as `.zip`. Section 9 needs `xgboost==3.1.2` in a
+separate environment and the feature tables built with the authors' code, which has no licence and is
+not copied here. Everything ran on a 4-core CPU with 16 GB of memory: sections 1 to 8 in about
+fifteen hours, the training of section 9 in about eight more; no GPU or paid service is needed.

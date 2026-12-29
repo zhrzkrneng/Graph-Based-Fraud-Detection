@@ -176,8 +176,8 @@ def main():
     rel = read("exstraqt_reliance.jsonl")
     if len(rel):
         m = ["n_columns", "f1", "precision", "recall", "recall_rule", "recall_rest"]
-        g = rel.groupby("columns", sort=False)[m]
-        t = g.mean().map("{:.3f}".format) + " ± " + g.std().map("{:.3f}".format)
+        g = rel.groupby("columns", sort=False)
+        t = g[m].mean().map("{:.3f}".format) + " ± " + g[m].std().map("{:.3f}".format)
         t["n_columns"], t["seeds"] = g["n_columns"].first(), g.size()
         add("ExSTraQt with and without currency, HI-Small test", t.rename(columns={
             "recall_rule": "recall, caught by the rule", "recall_rest": "recall, the rest"}))
